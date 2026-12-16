@@ -1,0 +1,14 @@
+<Project TreatAsLocalProperty="PackageOutputPath">
+
+  <!-- Same-named projects and duplicate package IDs must remain distinguishable. -->
+  <PropertyGroup>
+    <PackageOutputPath>$(PackageOutputPath)/$(MSBuildProjectName)-$([System.Guid]::NewGuid().ToString('N'))</PackageOutputPath>
+  </PropertyGroup>
+
+  <!-- Record the assets file with the same imports and configuration that produced the package. -->
+  <Target Name="_GenboxRecordPackageAssets" AfterTargets="Pack" Condition="'$(IsPackable)' == 'true'">
+    <WriteLinesToFile File="$(PackageOutputPath)/project.assets.path"
+                      Lines="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(ProjectAssetsFile)'))" Overwrite="true" />
+  </Target>
+
+</Project>

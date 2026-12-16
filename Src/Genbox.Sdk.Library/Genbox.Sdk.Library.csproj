@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="../Sdk.Role.Package.props" />
+
+  <PropertyGroup>
+    <Description>Library build, dependency, and NuGet packaging conventions for Genbox projects.</Description>
+  </PropertyGroup>
+
+</Project>

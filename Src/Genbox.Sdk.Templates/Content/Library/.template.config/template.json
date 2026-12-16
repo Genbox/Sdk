@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "classifications": [
+    "Genbox",
+    ".NET",
+    "Library"
+  ],
+  "identity": "Genbox.Sdk.Templates.Library",
+  "name": "Genbox Library",
+  "shortName": "genbox-library",
+  "symbols": {
+    "tests": {
+      "description": "Include xUnit tests",
+      "defaultValue": "true"
+    },
+    "examples": {
+      "defaultValue": "true"
+    },
+    "benchmarks": {
+      "defaultValue": "true"
+    },
+    "pack": {
+      "description": "Include NuGet package and symbol generation, and the release workflow when workflows are included",
+      "defaultValue": "true"
+    },
+    "workflows": {
+      "defaultValue": "true"
+    },
+    "generatorRepository": {
+      "type": "computed",
+      "value": "false"
+    },
+    "libraryRepository": {
+      "type": "computed",
+      "value": "true"
+    },
+    "web": {
+      "type": "computed",
+      "value": "false"
+    }
+  },
+  "additionalConfigFiles": [
+    "shared.template.json"
+  ]
+}

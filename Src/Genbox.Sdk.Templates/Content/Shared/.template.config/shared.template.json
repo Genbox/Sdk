@@ -1,0 +1,182 @@
+{
+  "author": "Ian Qvist",
+  "sourceName": "GenboxStarter",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "symbols": {
+    "no-restore": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Skip automatic restore and lock-file generation",
+      "defaultValue": "false"
+    },
+    "sdk-source": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "NuGet feed URL or absolute folder that holds a local build of the Genbox.Sdk packages. Default: none, every package comes from nuget.org",
+      "defaultValue": "",
+      "replaces": "GenboxSdkSource",
+      "forms": {
+        "global": [
+          "nugetSourceXml"
+        ]
+      }
+    },
+    "useSdkSource": {
+      "type": "computed",
+      "value": "(sdk-source != '')"
+    },
+    "publicNamespace": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "genboxNamespace",
+      "replaces": "GenboxPublicNamespace"
+    },
+    "packageId": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "genboxPrefix",
+      "replaces": "GenboxPackageId"
+    },
+    "pack": {
+      "type": "parameter",
+      "datatype": "bool"
+    },
+    "packaged": {
+      "type": "computed",
+      "value": "(pack && !web)"
+    },
+    "includeLicense": {
+      "type": "computed",
+      "value": "(libraryRepository || packaged)"
+    },
+    "copyrightYear": {
+      "type": "generated",
+      "generator": "now",
+      "parameters": {
+        "format": "yyyy"
+      },
+      "replaces": "2026",
+      "onlyIf": [
+        {
+          "before": "Copyright (c) "
+        }
+      ]
+    },
+    "workflows": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Include the GitHub workflows: CI and the NuGet release of a repository that packs"
+    },
+    "tests": {
+      "type": "parameter",
+      "datatype": "bool"
+    },
+    "examples": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Include an example application"
+    },
+    "benchmarks": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Include a BenchmarkDotNet project"
+    },
+    "rawProjectName": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "identity",
+      "replaces": "GenboxRawProjectName"
+    }
+  },
+  "sources": [
+    {
+      "copyOnly": [
+        "global.json",
+        ".editorconfig",
+        ".gitignore",
+        ".gitattributes",
+        "GenboxStarter.sln.DotSettings"
+      ],
+      "modifiers": [
+        {
+          "condition": "(!workflows)",
+          "exclude": [
+            ".github/**"
+          ]
+        },
+        {
+          "condition": "(!tests)",
+          "exclude": [
+            "Src/GenboxStarter.Tests/**"
+          ]
+        },
+        {
+          "condition": "(!examples)",
+          "exclude": [
+            "Src/GenboxStarter.Examples/**"
+          ]
+        },
+        {
+          "condition": "(!benchmarks)",
+          "exclude": [
+            "Src/GenboxStarter.Benchmarks/**"
+          ]
+        },
+        {
+          "condition": "(!includeLicense)",
+          "exclude": [
+            "LICENSE.txt"
+          ]
+        },
+        {
+          "condition": "(!packaged)",
+          "exclude": [
+            ".github/workflows/nuget-publish.yml"
+          ]
+        }
+      ]
+    }
+  ],
+  "forms": {
+    "nugetSourceXml": {
+      "identifier": "xmlEncode"
+    },
+    "genboxSafeNamespace": {
+      "identifier": "safe_namespace"
+    },
+    "genboxPrefix": {
+      "identifier": "replace",
+      "pattern": "(?i)^(?!Genbox[.])",
+      "replacement": "Genbox."
+    },
+    "genboxNamespace": {
+      "identifier": "chain",
+      "steps": [
+        "genboxSafeNamespace",
+        "genboxPrefix"
+      ]
+    }
+  },
+  "postActions": [
+    {
+      "condition": "(!no-restore)",
+      "description": "Restore the solution and generate NuGet lock files.",
+      "manualInstructions": [
+        {
+          "text": "Run 'dotnet restore'."
+        }
+      ],
+      "actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
+      "continueOnError": true
+    }
+  ],
+  "primaryOutputs": [
+    {
+      "path": "GenboxStarter.slnx"
+    }
+  ]
+}

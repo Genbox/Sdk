@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "classifications": [
+    "Genbox",
+    ".NET",
+    "Console",
+    "Web"
+  ],
+  "identity": "Genbox.Sdk.Templates.Application",
+  "name": "Genbox Application",
+  "shortName": "genbox-app",
+  "symbols": {
+    "web": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Create an ASP.NET Core web application instead of a console application",
+      "defaultValue": "false"
+    },
+    "pack": {
+      "description": "Package the console application as a .NET tool, with the release workflow when workflows are included. Ignored with --web",
+      "defaultValue": "false"
+    },
+    "tests": {
+      "description": "Include xUnit tests",
+      "defaultValue": "false"
+    },
+    "examples": {
+      "defaultValue": "false"
+    },
+    "benchmarks": {
+      "defaultValue": "false"
+    },
+    "workflows": {
+      "defaultValue": "false"
+    },
+    "generatorRepository": {
+      "type": "computed",
+      "value": "false"
+    },
+    "libraryRepository": {
+      "type": "computed",
+      "value": "false"
+    }
+  },
+  "additionalConfigFiles": [
+    "shared.template.json"
+  ]
+}

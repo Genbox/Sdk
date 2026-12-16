@@ -1,0 +1,30 @@
+# GenboxRawProjectName
+
+<!--#if (packaged) -->
+[![NuGet](https://img.shields.io/nuget/v/GenboxPackageId.svg?style=flat-square&label=nuget)](https://www.nuget.org/packages/GenboxPackageId/)
+<!--#endif -->
+[![License](https://img.shields.io/github/license/Genbox/GenboxRawProjectName)](https://github.com/Genbox/GenboxRawProjectName/blob/main/LICENSE.txt)
+
+## Description
+
+Describe the problem this library solves and where to use it.
+
+## Features
+
+- Create a greeting for a supplied name.
+
+## Example
+
+```csharp
+using GenboxPublicNamespace;
+
+Console.WriteLine(Greeting.Create("Ada")); // Hello, Ada!
+```
+
+<!--#if (examples) -->
+Run the example with `dotnet run --project "Src/GenboxRawProjectName.Examples"`.
+<!--#endif -->
+<!--#if (tests) -->
+
+Run `dotnet Build.cs -- test --coverage` and open `artifacts/build/release/coverage/index.html`. Failed tests can still produce a report. If generation fails, Builder leaves the report unpublished.
+<!--#endif -->

@@ -1,0 +1,13 @@
+<Project>
+
+  <Import Project="Sdk.ContentPackage.props" />
+
+  <PropertyGroup>
+    <PackageType>MSBuildSdk</PackageType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Sdk/**/*" Pack="true" PackagePath="Sdk/%(RecursiveDir)" />
+  </ItemGroup>
+
+</Project>

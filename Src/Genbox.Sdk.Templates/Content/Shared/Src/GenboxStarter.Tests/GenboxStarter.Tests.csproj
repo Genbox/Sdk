@@ -1,0 +1,10 @@
+<Project Sdk="Genbox.Sdk.Test">
+
+  <!--#if (generatorRepository) -->
+
+  <ItemGroup>
+    <ProjectReference Include="../GenboxRawProjectName/GenboxRawProjectName.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+  <!--#endif -->
+
+</Project>

@@ -1,0 +1,78 @@
+is_global = true
+global_level = 60
+
+## Benchmark inputs and discovery
+# Benchmark inputs are controlled by the benchmark. Avoid adding argument checks to the measured code.
+# Validate arguments of public methods
+dotnet_diagnostic.CA1062.severity = none
+
+# BenchmarkDotNet discovers public benchmark types.
+# Consider making public types internal
+dotnet_diagnostic.CA1515.severity = none
+
+# Benchmarks use non-cryptographic randomness to generate inputs.
+# Do not use insecure randomness
+dotnet_diagnostic.CA5394.severity = none
+# Pseudorandom number generators (PRNGs) should not be used in security contexts
+dotnet_diagnostic.S2245.severity = none
+
+## Benchmark methods
+# Instance methods let benchmark variants share the same setup even when only some use instance state.
+# Methods and properties that don't access instance data should be static
+dotnet_diagnostic.S2325.severity = suggestion
+
+## Collections and LINQ
+# Return the concrete collection produced by the operation under test.
+# Prefer using collection abstraction instead of implementation
+dotnet_diagnostic.MA0016.severity = suggestion
+
+# Benchmarks compare single and repeated dictionary lookups.
+# Prefer Dictionary.Contains methods
+dotnet_diagnostic.CA1841.severity = suggestion
+# Prefer the 'IDictionary.TryGetValue(TKey, out TValue)' method
+dotnet_diagnostic.CA1854.severity = suggestion
+# Prefer the 'IDictionary.TryAdd(TKey, TValue)' method
+dotnet_diagnostic.CA1864.severity = suggestion
+
+# Benchmarks compare single and repeated enumeration, LINQ operators, query order, and direct collection access.
+# Possible multiple enumerations of 'IEnumerable' collection
+dotnet_diagnostic.CA1851.severity = suggestion
+# Avoid using 'Enumerable.Any()' extension method
+dotnet_diagnostic.CA1860.severity = suggestion
+# Use direct methods instead of LINQ methods
+dotnet_diagnostic.MA0020.severity = suggestion
+# Optimize Enumerable.Count() usage
+dotnet_diagnostic.MA0031.severity = suggestion
+# Use Where before OrderBy
+dotnet_diagnostic.MA0063.severity = suggestion
+# Use 'Order' instead of 'OrderBy'
+dotnet_diagnostic.MA0159.severity = suggestion
+# "Any()" should be used to test for emptiness
+dotnet_diagnostic.S1155.severity = suggestion
+# LINQ expressions should be simplified
+dotnet_diagnostic.S2971.severity = suggestion
+# "Contains" should be used instead of "Any" for simple equality checks
+dotnet_diagnostic.S6617.severity = suggestion
+
+# Array allocation can be part of the measured operation.
+# Avoid zero-length array allocations
+dotnet_diagnostic.CA1825.severity = suggestion
+# Avoid constant arrays as arguments
+dotnet_diagnostic.CA1861.severity = suggestion
+
+## Strings and spans
+# Benchmarks compare string and span overloads, StringBuilder calls, and repeated concatenation.
+# Prefer strongly-typed Append and Insert method overloads on StringBuilder
+dotnet_diagnostic.CA1830.severity = suggestion
+# Consider using 'StringBuilder.Append(char)' when applicable
+dotnet_diagnostic.CA1834.severity = suggestion
+# Prefer 'AsSpan' over 'Substring'
+dotnet_diagnostic.CA1846.severity = suggestion
+# Use char literal for a single character lookup
+dotnet_diagnostic.CA1847.severity = suggestion
+# Optimize string method usage
+dotnet_diagnostic.MA0089.severity = suggestion
+# Optimize StringBuilder.Append/AppendLine call
+dotnet_diagnostic.RCS1197.severity = suggestion
+# Strings should not be concatenated using '+' in a loop
+dotnet_diagnostic.S1643.severity = suggestion

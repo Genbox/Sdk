@@ -1,0 +1,16 @@
+<Project>
+
+  <PropertyGroup>
+    <GenboxSdkVersion>0.1.0</GenboxSdkVersion>
+    <TargetFramework>net10.0</TargetFramework>
+    <VersionPrefix>$(GenboxSdkVersion)</VersionPrefix>
+    <Authors>Ian Qvist</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Genbox/Sdk</RepositoryUrl>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+</Project>

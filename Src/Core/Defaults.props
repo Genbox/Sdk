@@ -1,0 +1,40 @@
+<Project>
+
+  <!--
+    Feature switches. Set them in Src/Directory.Build.props or a project file.
+    AssemblyNamePrefix is the exception: the SDK applies it before the project body, so set it in directory props.
+  -->
+  <PropertyGroup Label="Feature switches">
+    <AssemblyNamePrefix Condition="'$(AssemblyNamePrefix)' == ''">Genbox.</AssemblyNamePrefix>
+    <IncludeBaseProject Condition="'$(IncludeBaseProject)' == ''">true</IncludeBaseProject>
+    <IncludeInternalsVisibleTo Condition="'$(IncludeInternalsVisibleTo)' == ''">true</IncludeInternalsVisibleTo>
+    <IncludeAnalyzers Condition="'$(IncludeAnalyzers)' == ''">true</IncludeAnalyzers>
+    <ContinuousIntegrationBuild Condition="'$(ContinuousIntegrationBuild)' == '' AND '$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Compiler">
+    <LangVersion Condition="'$(LangVersion)' == ''">latest</LangVersion>
+    <Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
+    <Features Condition="'$(Features)' == ''">strict</Features>
+    <ImplicitUsings Condition="'$(ImplicitUsings)' == ''">true</ImplicitUsings>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Analyzers">
+    <AnalysisMode Condition="'$(AnalysisMode)' == ''">all</AnalysisMode>
+    <AnalysisLevel Condition="'$(AnalysisLevel)' == ''">latest</AnalysisLevel>
+  </PropertyGroup>
+
+  <PropertyGroup Label="NuGet">
+    <RestoreUseStaticGraphEvaluation Condition="'$(RestoreUseStaticGraphEvaluation)' == ''">true</RestoreUseStaticGraphEvaluation>
+    <RestorePackagesWithLockFile Condition="'$(RestorePackagesWithLockFile)' == ''">true</RestorePackagesWithLockFile>
+    <NuGetAudit Condition="'$(NuGetAudit)' == ''">false</NuGetAudit>
+    <DefaultItemExcludes>$(DefaultItemExcludes);packages*.lock.json</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Build and output">
+    <CopyRetryCount Condition="'$(CopyRetryCount)' == ''">2</CopyRetryCount>
+    <CopyRetryDelayMilliseconds Condition="'$(CopyRetryDelayMilliseconds)' == ''">500</CopyRetryDelayMilliseconds>
+    <SatelliteResourceLanguages Condition="'$(SatelliteResourceLanguages)' == ''">en-US;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+</Project>

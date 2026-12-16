@@ -1,0 +1,13 @@
+<Project>
+
+  <PropertyGroup>
+    <GenboxSdkPins Condition="'$(GenboxSdkPins)' == ''">$(MSBuildThisFileDirectory)../global.json</GenboxSdkPins>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SdkSharedFile Include="$(GenboxSdkPins)" ResourceName="Managed/global.json" TemplatePath="global.json" />
+    <SdkSharedFile Include="$(MSBuildThisFileDirectory)../.editorconfig;$(MSBuildThisFileDirectory)../.gitignore;$(MSBuildThisFileDirectory)../.gitattributes" ResourceName="Managed/%(Filename)%(Extension)" TemplatePath="%(Filename)%(Extension)" />
+    <SdkSharedFile Include="$(MSBuildThisFileDirectory)../Genbox.Sdk.sln.DotSettings" ResourceName="DotSettings" TemplatePath="GenboxStarter.sln.DotSettings" />
+  </ItemGroup>
+
+</Project>

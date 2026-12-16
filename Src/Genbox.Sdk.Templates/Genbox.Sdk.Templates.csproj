@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="../Sdk.ContentPackage.props" />
+
+  <PropertyGroup>
+    <Description>Starter repositories for Genbox.Sdk libraries, C# source generators, console apps and web apps.</Description>
+    <PackageType>Template</PackageType>
+    <PackageTags>genbox;sdk</PackageTags>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <TemplateContentExcludes>**/bin/**;**/obj/**;**/*.lock.json;**/*.user</TemplateContentExcludes>
+  </PropertyGroup>
+
+  <!-- Each starter owns its template.json, main project and README. -->
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="README.md" />
+    <None Include="Content/Library/**/*" Exclude="$(TemplateContentExcludes)" Pack="true" PackagePath="content/library/" />
+    <None Include="Content/Application/**/*" Exclude="$(TemplateContentExcludes)" Pack="true" PackagePath="content/app/" />
+    <None Include="Content/Generator/**/*" Exclude="$(TemplateContentExcludes)" Pack="true" PackagePath="content/generator/" />
+  </ItemGroup>
+
+  <Import Project="../Sdk.SharedFiles.props" />
+
+  <ItemGroup>
+    <SharedTemplateFile Include="Content/Shared/**/*" Exclude="$(TemplateContentExcludes)" TemplatePath="%(RecursiveDir)%(Filename)%(Extension)" />
+    <SharedTemplateFile Include="../../LICENSE.txt" TemplatePath="LICENSE.txt" />
+    <SharedTemplateFile Include="@(SdkSharedFile)" />
+  </ItemGroup>
+
+  <!-- Batch on TemplatePath at pack time so renamed files use their starter names. -->
+  <Target Name="PrepareGenboxSharedTemplate" BeforeTargets="_GetPackageFiles">
+    <ItemGroup>
+      <None Include="@(SharedTemplateFile)" Pack="true"
+            PackagePath="content/library/%(SharedTemplateFile.TemplatePath);content/app/%(SharedTemplateFile.TemplatePath);content/generator/%(SharedTemplateFile.TemplatePath)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

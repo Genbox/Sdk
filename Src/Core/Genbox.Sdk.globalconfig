@@ -1,0 +1,1458 @@
+is_global = true
+global_level = 50
+
+## Docs
+# CAXXXX        Microsoft     https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/
+# SXXXX         Sonar         https://github.com/SonarSource/sonar-dotnet
+# RCSXXXX       Roslynator    https://josefpihrt.github.io/docs/roslynator/analyzers/
+# MAXXXX        Meziantou     https://github.com/meziantou/Meziantou.Analyzer/tree/main
+# IDISPXXX      IDisposable   https://github.com/DotNetAnalyzers/IDisposableAnalyzers/blob/master/README.md
+# SSXXX         SharpSource   https://github.com/Vannevelj/SharpSource
+# VSTHRDXXX     VS threading  https://github.com/microsoft/vs-threading/tree/main
+# RSXXXX        BannedAPI     https://github.com/dotnet/roslyn/blob/main/src/RoslynAnalyzers/Microsoft.CodeAnalysis.BannedApiAnalyzers/BannedApiAnalyzers.Help.md
+# RSXXXX        PublicAPI     https://github.com/dotnet/roslyn/blob/main/src/RoslynAnalyzers/PublicApiAnalyzers/PublicApiAnalyzers.Help.md
+# xUnitXXXX     xUnit         https://xunit.net/xunit.analyzers/rules/
+# IDEXXXX       Roslyn IDE    https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/
+# SYSLIBXXXX    .NET SDK      https://learn.microsoft.com/en-us/dotnet/fundamentals/syslib-diagnostics/source-generator-overview
+# CSXXXX        C# compiler   https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/
+
+## Documented analyzer overlaps
+
+# Reference: https://github.com/meziantou/Meziantou.Analyzer/blob/main/docs/comparison-with-other-analyzers.md
+# Covered by CA1018
+# Mark attributes with AttributeUsageAttribute
+dotnet_diagnostic.MA0010.severity = none
+
+# Covered by CA1036
+# A class that implements IComparable<T> or IComparable should override comparison operators
+dotnet_diagnostic.MA0097.severity = none
+
+# Covered by CA1041
+# Obsolete attributes should include explanations
+dotnet_diagnostic.MA0070.severity = none
+
+# Covered by CA1050
+# Declare types in namespaces
+dotnet_diagnostic.MA0047.severity = none
+
+# Covered by CA1058
+# Types should not extend System.ApplicationException
+dotnet_diagnostic.MA0013.severity = none
+
+# Covered by CA1065
+# Do not throw from a finalizer
+dotnet_diagnostic.MA0086.severity = none
+
+# Covered by CA1067
+# A class that implements IEquatable<T> should override Equals(object)
+dotnet_diagnostic.MA0095.severity = none
+
+# Covered by CA1304 and CA1305
+# IFormatProvider is missing
+dotnet_diagnostic.MA0011.severity = none
+
+# Covered by CA1307, CA1309, and CA1310
+# StringComparison is missing
+dotnet_diagnostic.MA0001.severity = none
+
+# Covered by CA1307 and CA1309
+# Avoid implicit culture-sensitive methods
+dotnet_diagnostic.MA0074.severity = none
+
+# Covered by CA1507
+# Use nameof operator in ArgumentException
+dotnet_diagnostic.MA0043.severity = none
+
+# Covered by CA1710
+# Class name should end with 'Attribute'
+dotnet_diagnostic.MA0057.severity = none
+
+# Covered by CA1710
+# Class name should end with 'Exception'
+dotnet_diagnostic.MA0058.severity = none
+
+# Covered by CA1710
+# Class name should end with 'EventArgs'
+dotnet_diagnostic.MA0059.severity = none
+
+# Covered by CA1724
+# Type name should not match containing namespace
+dotnet_diagnostic.MA0049.severity = none
+
+# Covered by CA1825
+# Use Array.Empty<T>()
+dotnet_diagnostic.MA0005.severity = none
+
+# Covered by CA1830 and CA1834
+# Optimize StringBuilder usage
+dotnet_diagnostic.MA0028.severity = none
+
+# Covered by CA2200
+# Prefer rethrowing an exception implicitly
+dotnet_diagnostic.MA0027.severity = none
+
+# Covered by CA2200
+# An exception is rethrown in a way that it loses the stacktrace.
+dotnet_diagnostic.SS013.severity = none
+
+# Covered by CA2201
+# Do not raise reserved exception type
+dotnet_diagnostic.MA0012.severity = none
+
+# Covered by CA2201
+# Do not raise System.ApplicationException type
+dotnet_diagnostic.MA0014.severity = none
+
+# Covered by CA2217
+# Non-flags enums should not be marked with "FlagsAttribute"
+dotnet_diagnostic.MA0062.severity = none
+
+# Covered by CA2219
+# Do not throw from a finally block
+dotnet_diagnostic.MA0072.severity = none
+
+# Covered by CA2242
+# NaN should not be used in comparisons
+dotnet_diagnostic.MA0082.severity = none
+
+# Covered by CA2259
+# Do not tag instance fields with ThreadStaticAttribute
+dotnet_diagnostic.MA0033.severity = none
+
+# Covered by CA2264
+# ArgumentNullException.ThrowIfNull should not be used with non-nullable types
+dotnet_diagnostic.MA0131.severity = none
+
+# Covered by CA5359
+# Do not write your own certificate validation method
+dotnet_diagnostic.MA0039.severity = none
+
+# Covered by S3450
+# Parameters with [DefaultParameterValue] attributes should also be marked [Optional]
+dotnet_diagnostic.MA0087.severity = none
+
+# Policy: Project permits partial types and related private types to share purpose-named files
+# File name must match type name
+dotnet_diagnostic.MA0048.severity = none
+
+# Covered by MA0016 for collection abstractions
+# Do not expose generic lists
+dotnet_diagnostic.CA1002.severity = none
+
+# Covered by MA0182, which avoids generic and typeof false positives
+# Avoid uninstantiated internal classes
+dotnet_diagnostic.CA1812.severity = none
+
+# Covered by MA0016 for array-returning members
+# Properties should not return arrays
+dotnet_diagnostic.CA1819.severity = none
+
+# Covered by MA0020, which reports additional collection-specific cases
+# Do not use Enumerable methods on indexable collections
+dotnet_diagnostic.CA1826.severity = none
+
+# Covered by MA0031 for broader Count() optimizations
+# Do not use Count() or LongCount() when Any() can be used
+dotnet_diagnostic.CA1827.severity = none
+
+# Covered by MA0042 for fewer false positives and CreateAsyncScope support
+# Call async methods when in an async method
+dotnet_diagnostic.CA1849.severity = none
+
+# Internal types may remain open for inheritance. S3260 checks private types.
+# Seal internal types
+dotnet_diagnostic.CA1852.severity = none
+
+# Covered by MA0040 and MA0079 for token forwarding. MA0032 and MA0080 also check calls without a token in scope.
+# Forward the 'CancellationToken' parameter to methods
+dotnet_diagnostic.CA2016.severity = none
+
+# Policy: Require cancellation-token overloads even when no token is available in scope.
+# Use an overload with a CancellationToken argument, even when no token is available in scope
+dotnet_diagnostic.MA0032.severity = error
+# Use a cancellation token using .WithCancellation()
+dotnet_diagnostic.MA0080.severity = error
+
+# Covered by MA0060 for ignored Stream read results
+# Avoid inexact read with 'Stream.Read'
+dotnet_diagnostic.CA2022.severity = none
+
+# Covered by MA0060 for ignored stream read results. It does not check how the returned count is used.
+# The length returned from a stream read should be checked
+dotnet_diagnostic.S2674.severity = none
+
+# Covered by MA0015, which reports additional argument-validation cases
+# Instantiate argument exceptions correctly
+dotnet_diagnostic.CA2208.severity = none
+
+# Covered by MA0015 for parameter names in argument exceptions.
+# Parameter names used into ArgumentException constructors should match an existing one
+dotnet_diagnostic.S3928.severity = none
+
+# Covered by CA2201 for general and reserved exceptions such as AccessViolationException.
+# General or reserved exceptions should never be thrown
+dotnet_diagnostic.S112.severity = none
+
+# Covered by MA0056, which also reports virtual property and inherited virtual member calls
+# Do not call overridable methods in constructors
+dotnet_diagnostic.CA2214.severity = none
+
+# Covered by MA0158, which also supports variables in methods
+# Use 'System.Threading.Lock'
+dotnet_diagnostic.IDE0330.severity = none
+
+# Covered by CA1304 and CA1305; S6580 only applies to parse methods
+# Use a format provider when parsing date and time
+dotnet_diagnostic.S6580.severity = none
+
+## Cross-analyzer ownership
+
+### ConfigureAwait
+
+# The Library role enables CA2007 by default. Sdk.targets suppresses it
+# when the project opts into Fody and the weaver list includes ConfigureAwait.
+# Use Task.ConfigureAwait
+dotnet_diagnostic.MA0004.severity = none
+
+# Consider calling ConfigureAwait on the awaited task
+dotnet_diagnostic.CA2007.severity = none
+
+# Use ConfigureAwait(bool)
+dotnet_diagnostic.VSTHRD111.severity = none
+
+### Async invocation and delegate conventions
+# MA0134 checks unobserved awaitables in synchronous methods. CS4014 complements it in async methods.
+# Observe result of async calls
+dotnet_diagnostic.MA0134.severity = error
+# Because this call is not awaited, execution of the current method continues before the call is completed. Consider applying the 'await' operator to the result of the call.
+dotnet_diagnostic.CS4014.severity = error
+
+# Covered by MA0134; MA0134 provides broader awaitable support
+# Observe result of async calls
+dotnet_diagnostic.VSTHRD110.severity = none
+
+# VSTHRD100 checks async void declarations and VSTHRD101 checks conversions to void-returning delegates.
+# Avoid async void methods
+dotnet_diagnostic.VSTHRD100.severity = error
+# Avoid unsupported async delegates
+dotnet_diagnostic.VSTHRD101.severity = error
+
+# Covered by VSTHRD100 and VSTHRD101; VSTHRD100 and VSTHRD101 split this analysis precisely
+# "async" methods should not return "void"
+dotnet_diagnostic.S3168.severity = none
+
+# Covered by VSTHRD100
+# Async methods should return a Task to make them awaitable
+dotnet_diagnostic.SS001.severity = none
+
+# Covered by VSTHRD101
+# Avoid async void method for delegate
+dotnet_diagnostic.MA0147.severity = none
+
+### Tasks used with using statements
+# MA0129 catches disposal of the Task itself. IDISP013 catches disposal of a resource before the Task completes.
+# Await task in using statement
+dotnet_diagnostic.MA0129.severity = error
+# Await in using
+dotnet_diagnostic.IDISP013.severity = error
+
+# Covered by MA0129; MA0129 covers the same misuse more broadly
+# Await Task within using expression
+dotnet_diagnostic.VSTHRD107.severity = none
+
+### Null Task returns
+# VSTHRD114 covers null Task returns.
+# Avoid returning a null Task
+dotnet_diagnostic.VSTHRD114.severity = error
+
+# Covered by VSTHRD114
+# Return Task.FromResult instead of returning null
+dotnet_diagnostic.MA0022.severity = none
+
+# Covered by VSTHRD114
+# Return completed task instead of returning null
+dotnet_diagnostic.RCS1210.severity = none
+
+# Covered by VSTHRD114
+# Non-async "Task/Task<T>" methods should not return null
+dotnet_diagnostic.S4586.severity = none
+
+### Locking
+# Sonar checks lock identity, mutable fields and shared resources.
+# Threads should not lock on objects with weak identity
+dotnet_diagnostic.S3998.severity = error
+# Blocks should be synchronized on read-only fields
+dotnet_diagnostic.S2445.severity = error
+# Shared resources should not be used for locking
+dotnet_diagnostic.S2551.severity = error
+
+# Covered by S3998
+# Do not lock on objects with weak identity
+dotnet_diagnostic.CA2002.severity = none
+
+# Covered by S2551
+# Avoid locking on publicly accessible instance
+dotnet_diagnostic.MA0064.severity = none
+
+# Covered by S2551
+# Avoid locking on publicly accessible instance
+dotnet_diagnostic.RCS1059.severity = none
+
+# Covered by S2551 and S3998
+# A lock was taken using an instance of a discouraged type. System.String, System.Type and 'this' references can all lead to deadlocks and should be replaced with a System.Object instance instead.
+dotnet_diagnostic.SS048.severity = none
+
+# Covered by S2445
+# A lock was obtained on a mutable field which can lead to deadlocks when a new value is assigned. Mark the field as readonly to prevent re-assignment after a lock is taken.
+dotnet_diagnostic.SS051.severity = none
+
+### Disposable ownership and lifetime
+# Dispose created
+dotnet_diagnostic.IDISP001.severity = error
+# Don't ignore created IDisposable
+dotnet_diagnostic.IDISP004.severity = error
+
+# Covered by IDISP001 and IDISP004 for disposal of created resources.
+# "IDisposables" should be disposed
+dotnet_diagnostic.S2930.severity = none
+
+# Covered by IDISP001 and IDISP004; IDISP001 and IDISP004 provide the canonical ownership analysis
+# Dispose objects before losing scope
+dotnet_diagnostic.CA2000.severity = none
+
+# IDISP002 checks disposal of fields and properties.
+# Dispose member
+dotnet_diagnostic.IDISP002.severity = error
+
+# Covered by IDISP002
+# Disposable fields should be disposed
+dotnet_diagnostic.CA2213.severity = none
+
+# Covered by IDISP002
+# A disposable field is not disposed by the containing type
+dotnet_diagnostic.SS066.severity = none
+
+# IDISP018, IDISP019 and IDISP020 check SuppressFinalize for each disposal pattern.
+# Call SuppressFinalize
+dotnet_diagnostic.IDISP018.severity = error
+# Call SuppressFinalize
+dotnet_diagnostic.IDISP019.severity = error
+# Call SuppressFinalize(this)
+dotnet_diagnostic.IDISP020.severity = error
+
+# Covered by IDISP018, IDISP019, and IDISP020; IDISP018, IDISP019, and IDISP020 model the disposal patterns separately
+# Dispose methods should call SuppressFinalize
+dotnet_diagnostic.CA1816.severity = none
+
+# IDISP011 checks for returned instances that have already been disposed.
+# Don't return disposed instance
+dotnet_diagnostic.IDISP011.severity = error
+
+# Covered by IDISP011
+# "IDisposables" created in a "using" statement should not be returned
+dotnet_diagnostic.S2997.severity = none
+
+### ThreadStatic fields
+# CA2259 checks ThreadStatic placement.
+# 'ThreadStatic' only affects static fields
+dotnet_diagnostic.CA2259.severity = error
+
+# Covered by CA2259
+# "ThreadStatic" should not be used on non-static fields
+dotnet_diagnostic.S3005.severity = none
+
+# Covered by CA2259
+# [ThreadStatic] can only be used on static fields
+dotnet_diagnostic.SS042.severity = none
+
+# CA2019 checks ThreadStatic initialization.
+# Improper 'ThreadStatic' field initialization
+dotnet_diagnostic.CA2019.severity = error
+
+# Covered by CA2019
+# "ThreadStatic" fields should not be initialized
+dotnet_diagnostic.S2996.severity = none
+
+# Covered by CA2019
+# A field is marked as [ThreadStatic] so it cannot contain an initializer. The field initializer is only executed for the first thread.
+dotnet_diagnostic.SS052.severity = none
+
+### Collection, LINQ, and string performance
+# Covers the collection-specific Sonar cases and additional APIs
+# Use direct methods instead of LINQ methods
+dotnet_diagnostic.MA0020.severity = error
+
+# MA0031 covers additional Count() optimizations.
+# Optimize Enumerable.Count() usage
+dotnet_diagnostic.MA0031.severity = error
+
+# Covered by MA0031; MA0031 covers additional Count patterns
+# Use Length/Count property instead of Count() when available
+dotnet_diagnostic.CA1829.severity = none
+
+# MA0089 covers string-to-char overload optimizations.
+# Optimize string method usage
+dotnet_diagnostic.MA0089.severity = error
+
+# Covered by MA0089 for string-to-char overload optimizations.
+# Use char overload
+dotnet_diagnostic.CA1865.severity = none
+
+# Covered by MA0089 for string-to-char overload optimizations.
+# Use char overload
+dotnet_diagnostic.CA1866.severity = none
+
+# Covered by MA0089 for string-to-char overload optimizations.
+# Use char overload
+dotnet_diagnostic.CA1867.severity = none
+
+# Covered by MA0089
+# "StartsWith" and "EndsWith" overloads that take a "char" should be used instead of the ones that take a "string"
+dotnet_diagnostic.S6610.severity = none
+
+### ToString fallback analysis
+# Primary rule for explicit calls
+# Do not call ToString() when the type falls back to object.ToString()
+dotnet_diagnostic.MA0150.severity = error
+
+### Framework design and naming rules owned by the .NET SDK analyzers
+# CA1018 checks attribute usage.
+# Mark attributes with AttributeUsageAttribute
+dotnet_diagnostic.CA1018.severity = error
+
+# Covered by CA1018
+# An attribute was defined without specifying the [AttributeUsage]
+dotnet_diagnostic.SS044.severity = none
+
+# Covered by CA1018
+# Custom attributes should be marked with "System.AttributeUsageAttribute"
+dotnet_diagnostic.S3993.severity = none
+
+# CA1050 checks namespace placement.
+# Declare types in namespaces
+dotnet_diagnostic.CA1050.severity = error
+
+# Covered by CA1050
+# Types should be defined in named namespaces
+dotnet_diagnostic.S3903.severity = none
+
+# MA0017 covers both public and internal constructors.
+# Abstract types should not have public or internal constructors
+dotnet_diagnostic.MA0017.severity = error
+
+# Covered by MA0017; MA0017 provides broader constructor-accessibility coverage
+# Abstract types should not have public constructors
+dotnet_diagnostic.CA1012.severity = none
+
+# Covered by MA0017; MA0017 provides broader constructor-accessibility coverage
+# Abstract type should not have public constructors
+dotnet_diagnostic.RCS1160.severity = none
+
+# Covered by MA0017; MA0017 provides broader constructor-accessibility coverage
+# "abstract" classes should not have "public" constructors
+dotnet_diagnostic.S3442.severity = none
+
+# CA1036 checks comparison operators and equality for comparable types.
+# Override methods on comparable types
+dotnet_diagnostic.CA1036.severity = error
+
+# Covered by CA1036
+# "Equals" and the comparison operators should be overridden when implementing "IComparable"
+dotnet_diagnostic.S1210.severity = none
+
+# CA1046 checks equality operators on reference types.
+# Do not overload equality operator on reference types
+dotnet_diagnostic.CA1046.severity = error
+
+# Covered by CA1046
+# "operator==" should not be overloaded on reference types
+dotnet_diagnostic.S3875.severity = none
+
+# CA1061 checks for hidden base methods.
+# Do not hide base class methods
+dotnet_diagnostic.CA1061.severity = error
+
+# Covered by CA1061
+# Base class methods should not be hidden
+dotnet_diagnostic.S4019.severity = none
+
+# Primary rule for property/get method naming
+# Property names should not match get methods
+dotnet_diagnostic.CA1721.severity = error
+
+# Primary rule for type/namespace naming
+# Type names should not match namespaces
+dotnet_diagnostic.CA1724.severity = error
+
+# CA1727 checks placeholder casing.
+# Use PascalCase for named placeholders
+dotnet_diagnostic.CA1727.severity = error
+
+# Covered by CA1727
+# Use PascalCase for named placeholders
+dotnet_diagnostic.S6678.severity = none
+
+# CA1016 checks assembly version information.
+# Mark assemblies with assembly version
+dotnet_diagnostic.CA1016.severity = error
+
+# Covered by CA1016
+# Assemblies should have version information
+dotnet_diagnostic.S3904.severity = none
+
+# CA1070 checks for virtual event fields.
+# Do not declare event fields as virtual
+dotnet_diagnostic.CA1070.severity = error
+
+# Covered by CA1070
+# Field-like events should not be virtual
+dotnet_diagnostic.S2290.severity = none
+
+# CA2242 checks NaN comparisons.
+# Test for NaN correctly
+dotnet_diagnostic.CA2242.severity = error
+
+# Covered by CA2242
+# "NaN" should not be used in comparisons
+dotnet_diagnostic.S2688.severity = none
+
+# CA2013 checks ReferenceEquals calls with value types.
+# Do not use ReferenceEquals with value types
+dotnet_diagnostic.CA2013.severity = error
+
+# Covered by CA2013
+# "Object.ReferenceEquals" should not be used for value types
+dotnet_diagnostic.S2995.severity = none
+
+### General-purpose rules owned by Meziantou.Analyzer
+# MA0019 checks EventArgs allocations.
+# Use EventArgs.Empty
+dotnet_diagnostic.MA0019.severity = error
+
+# Covered by MA0019
+# Use EventArgs.Empty
+dotnet_diagnostic.RCS1204.severity = none
+
+# Covered by MA0037
+# Empty statements should be removed
+dotnet_diagnostic.S1116.severity = none
+
+# MA0044 covers redundant ToString() calls, including calls on spans.
+# Remove useless ToString call
+dotnet_diagnostic.MA0044.severity = error
+
+# Covered by MA0044
+# Remove redundant 'ToString' call
+dotnet_diagnostic.RCS1097.severity = none
+
+# Covered by MA0044; MA0044 covers this case
+# Unnecessary ToString() call on Span<char> or ReadOnlySpan<char>
+dotnet_diagnostic.SS064.severity = none
+
+# MA0050 checks argument validation in iterators.
+# Validate arguments correctly in iterator methods
+dotnet_diagnostic.MA0050.severity = error
+
+# Covered by MA0050
+# Validate arguments correctly
+dotnet_diagnostic.RCS1227.severity = none
+
+# MA0056 checks for calls to overridable members in constructors.
+# Do not call overridable members in constructor
+dotnet_diagnostic.MA0056.severity = error
+
+# Covered by MA0056
+# Constructors should only call non-overridable methods
+dotnet_diagnostic.S1699.severity = none
+
+# MA0063 checks that filtering precedes sorting.
+# Use Where before OrderBy
+dotnet_diagnostic.MA0063.severity = error
+
+# Covered by MA0063
+# The collection should be filtered before sorting by using "Where" before "OrderBy"
+dotnet_diagnostic.S6607.severity = none
+
+# MA0067 checks for empty GUIDs.
+# Use Guid.Empty
+dotnet_diagnostic.MA0067.severity = error
+
+# Covered by MA0067
+# "new Guid()" should not be used
+dotnet_diagnostic.S4581.severity = none
+
+# Covered by MA0067
+# Attempted to create empty guid
+dotnet_diagnostic.SS010.severity = none
+
+# MA0083 checks ConstructorArgument parameter names.
+# ConstructorArgument parameters should exist in constructors
+dotnet_diagnostic.MA0083.severity = error
+
+# Covered by MA0083
+# "ConstructorArgument" parameters should exist in constructors
+dotnet_diagnostic.S4260.severity = none
+
+# MA0085 checks event unsubscription.
+# Anonymous delegates should not be used to unsubscribe from Events
+dotnet_diagnostic.MA0085.severity = error
+
+# Covered by MA0085
+# Anonymous delegates should not be used to unsubscribe from Events
+dotnet_diagnostic.S3244.severity = none
+
+# MA0088 checks default parameter attributes.
+# Use [DefaultParameterValue] instead of [DefaultValue]
+dotnet_diagnostic.MA0088.severity = error
+
+# Covered by MA0088
+# "[DefaultValue]" should not be used when "[DefaultParameterValue]" is meant
+dotnet_diagnostic.S3451.severity = none
+
+# MA0111 checks FormattableString optimizations.
+# Use string.Create instead of FormattableString
+dotnet_diagnostic.MA0111.severity = error
+
+# Covered by MA0111
+# "string.Create" should be used instead of "FormattableString"
+dotnet_diagnostic.S6618.severity = none
+
+# MA0118 checks JSInvokable method accessibility.
+# [JSInvokable] methods must be public
+dotnet_diagnostic.MA0118.severity = error
+
+# Covered by MA0118
+# [JSInvokable] attribute should only be used on public methods
+dotnet_diagnostic.S6798.severity = none
+
+# MA0184 checks for redundant interpolation.
+# Do not use interpolated string without parameters
+dotnet_diagnostic.MA0184.severity = error
+
+# Covered by MA0184
+# Unnecessary interpolated string
+dotnet_diagnostic.RCS1214.severity = none
+
+# MA0105 checks for closures in ConcurrentDictionary calls.
+# Use the lambda parameters instead of using a closure
+dotnet_diagnostic.MA0105.severity = error
+
+# Covered by MA0105
+# The lambda parameter should be used instead of capturing arguments in "ConcurrentDictionary" methods
+dotnet_diagnostic.S6612.severity = none
+
+### Rules better owned by Sonar or Roslynator
+# S3443 covers both GetType and IsInstanceOfType misuse.
+# Type should not be examined on "System.Type" instances
+dotnet_diagnostic.S3443.severity = error
+
+# Covered by S3443; S3443 provides broader coverage
+# GetType() should not be used on System.Type instances
+dotnet_diagnostic.MA0130.severity = none
+
+# S3262 checks for omitted params modifiers and S3600 checks for added ones.
+# "params" should be used on overrides
+dotnet_diagnostic.S3262.severity = error
+# "params" should not be introduced on overrides
+dotnet_diagnostic.S3600.severity = error
+
+# Covered by S3262
+# Method overrides should not omit params keyword
+dotnet_diagnostic.MA0081.severity = none
+
+# S3358 checks for nested conditional operators.
+# Ternary operators should not be nested
+dotnet_diagnostic.S3358.severity = error
+
+# Covered by S3358
+# Avoid nested ?: operators
+dotnet_diagnostic.RCS1238.severity = none
+
+# RCS1246 checks IList element access.
+# Use element access
+dotnet_diagnostic.RCS1246.severity = error
+
+# Covered by RCS1246
+# Prefer indexing instead of "Enumerable" methods on types implementing "IList"
+dotnet_diagnostic.S6608.severity = none
+
+### Static members and initialization
+# S2223 checks the visibility of non-constant static fields.
+# Non-constant static fields should not be visible
+dotnet_diagnostic.S2223.severity = error
+
+# Covered by S2223 outside tests. The Test role enables CA2211 because Sonar skips S2223 there.
+# Non-constant fields should not be visible
+dotnet_diagnostic.CA2211.severity = none
+
+# Covered by S2223
+# Non-constant static fields should not be visible
+dotnet_diagnostic.MA0069.severity = none
+
+# CA1823 checks for unused private fields.
+# Avoid unused private fields
+dotnet_diagnostic.CA1823.severity = error
+
+# Covered by CA1823
+# Unread "private" fields should be removed
+dotnet_diagnostic.S4487.severity = none
+
+# S1118 checks for public constructors. CA1052 also covers static holder types with protected constructors.
+# Utility classes should not have public constructors
+dotnet_diagnostic.S1118.severity = error
+# Static holder types should be Static or NotInheritable
+dotnet_diagnostic.CA1052.severity = error
+
+# Covered by CA1052 and S1118 for static holder types and constructor accessibility.
+# Make class static
+dotnet_diagnostic.MA0036.severity = none
+
+# Covered by CA1052 and S1118 for static holder types and constructor accessibility.
+# Make class static
+dotnet_diagnostic.RCS1102.severity = none
+
+# S2325 checks which members can be static.
+# Methods and properties that don't access instance data should be static
+dotnet_diagnostic.S2325.severity = error
+
+# Covered by S2325
+# Mark members as static
+dotnet_diagnostic.CA1822.severity = none
+
+# S2933 checks which fields can be readonly.
+# Fields that are only assigned in the constructor should be "readonly"
+dotnet_diagnostic.S2933.severity = error
+
+# Covered by S2933
+# Make member readonly
+dotnet_diagnostic.MA0102.severity = none
+
+# Covered by S2933
+# Make field read-only
+dotnet_diagnostic.RCS1169.severity = none
+
+# MA0195 checks static field initialization order.
+# Do not use static fields before they are initialized
+dotnet_diagnostic.MA0195.severity = error
+
+# Covered by MA0195
+# Static fields should appear in the order they must be initialized
+dotnet_diagnostic.S3263.severity = none
+
+# Covered by MA0195
+# A static field relies on the value of another static field which is defined in the same type. Static fields are initialized in order of appearance.
+dotnet_diagnostic.SS045.severity = none
+
+### Finalizers and unexpected exception locations
+# MA0055 prohibits all finalizers, so rules that require or constrain finalizers are disabled.
+# Do not use finalizer
+dotnet_diagnostic.MA0055.severity = error
+# Remove empty Finalizers
+dotnet_diagnostic.CA1821.severity = none
+# Do not define finalizers for types derived from MemoryManager<T>
+dotnet_diagnostic.CA2015.severity = none
+# Disposable types should declare finalizer
+dotnet_diagnostic.CA2216.severity = none
+# Finalizers should not throw exceptions
+dotnet_diagnostic.S1048.severity = none
+
+# CA1065 checks exceptions in unexpected locations. MA0055 also prohibits finalizers.
+# Do not raise exceptions in unexpected locations
+dotnet_diagnostic.CA1065.severity = error
+
+# Covered by CA1065
+# Exceptions should not be thrown from unexpected methods
+dotnet_diagnostic.S3877.severity = none
+
+# Covered by CA1065
+# An exception is thrown from a static constructor.
+dotnet_diagnostic.SS024.severity = none
+
+# Covered by CA1065
+# An exception is thrown from a Dispose method.
+dotnet_diagnostic.SS027.severity = none
+
+# Covered by CA1065. MA0055 also prohibits finalizers.
+# An exception is thrown from a finalizer method.
+dotnet_diagnostic.SS028.severity = none
+
+# Covered by CA1065
+# An exception is thrown from a GetHashCode() method.
+dotnet_diagnostic.SS029.severity = none
+
+# Covered by CA1065
+# An exception is thrown from an Equals() method.
+dotnet_diagnostic.SS030.severity = none
+
+# CA2219 checks exceptions in finally blocks.
+# Do not raise exceptions in finally clauses
+dotnet_diagnostic.CA2219.severity = error
+
+# Covered by CA2219
+# Exceptions should not be thrown in finally blocks
+dotnet_diagnostic.S1163.severity = none
+
+# Covered by CA2219
+# An exception is thrown from a finally block.
+dotnet_diagnostic.SS025.severity = none
+
+### ValueTask and hash-code correctness
+# CA2012 checks ValueTask consumption.
+# Use ValueTasks correctly
+dotnet_diagnostic.CA2012.severity = error
+
+# Covered by CA2012
+# A ValueTask was awaited multiple times
+dotnet_diagnostic.SS063.severity = none
+
+# SS008 checks for mutable or static state in GetHashCode().
+# GetHashCode() refers to mutable or static member
+dotnet_diagnostic.SS008.severity = error
+
+# Covered by SS008
+# "GetHashCode" should not reference mutable fields
+dotnet_diagnostic.S2328.severity = none
+
+## Policy exceptions: disabled rules
+
+### .NET SDK analyzers
+# Use properties where appropriate
+dotnet_diagnostic.CA1024.severity = none
+
+# Enum Storage should be Int32
+dotnet_diagnostic.CA1028.severity = none
+
+# Do not catch general exception types
+dotnet_diagnostic.CA1031.severity = none
+
+# Policy: Project permits write-only properties
+# Properties should not be write only
+dotnet_diagnostic.CA1044.severity = none
+
+# Implement IDisposable Correctly
+dotnet_diagnostic.CA1063.severity = none
+
+# Policy: Project permits non-public exception types
+# Exceptions should be public
+dotnet_diagnostic.CA1064.severity = none
+
+# Do not pass literals as localized parameters
+dotnet_diagnostic.CA1303.severity = none
+
+# Normalize strings to uppercase
+dotnet_diagnostic.CA1308.severity = none
+
+# Analysis can stall builds on recursive local functions (dotnet/sdk#57327).
+# Avoid dead conditional code
+dotnet_diagnostic.CA1508.severity = none
+
+# Identifiers should not contain underscores
+dotnet_diagnostic.CA1707.severity = none
+
+# Identifiers should not have incorrect suffix
+dotnet_diagnostic.CA1711.severity = none
+
+# Do not prefix enum values with type name
+dotnet_diagnostic.CA1712.severity = none
+
+# Identifiers should not match keywords
+dotnet_diagnostic.CA1716.severity = none
+
+# Identifier contains type name
+dotnet_diagnostic.CA1720.severity = none
+
+# Do not initialize unnecessarily
+dotnet_diagnostic.CA1805.severity = none
+
+### Meziantou.Analyzer
+# Add parameter name to improve readability
+dotnet_diagnostic.MA0003.severity = none
+
+# Use String.Equals instead of equality operator
+dotnet_diagnostic.MA0006.severity = none
+
+# Policy: Project does not enforce TODO comments
+# Fix TODO comment
+dotnet_diagnostic.MA0026.severity = none
+
+# Use EventHandler<T> to declare events
+dotnet_diagnostic.MA0046.severity = none
+
+# Method is too long
+dotnet_diagnostic.MA0051.severity = none
+
+# S3260 limits the sealing requirement to private classes and records.
+# Make class or record sealed
+dotnet_diagnostic.MA0053.severity = none
+
+# Avoid using redundant else
+dotnet_diagnostic.MA0071.severity = none
+
+# A class that provides Equals(T) should implement IEquatable<T>
+dotnet_diagnostic.MA0077.severity = none
+
+### SonarAnalyzer.CSharp
+# Types should be named in PascalCase
+dotnet_diagnostic.S101.severity = none
+
+# Sections of code should not be commented out
+dotnet_diagnostic.S125.severity = none
+
+# "for" loop stop conditions should be invariant
+dotnet_diagnostic.S127.severity = none
+
+# "goto" statement should not be used
+dotnet_diagnostic.S907.severity = none
+
+# Parameter names should match base declaration and other partial definitions
+dotnet_diagnostic.S927.severity = none
+
+# Covered by MA0061
+# Method overrides should not change parameter defaults
+dotnet_diagnostic.S1006.severity = none
+
+# Fields should not have public accessibility
+dotnet_diagnostic.S1104.severity = none
+
+# Unused private types or members should be removed
+dotnet_diagnostic.S1144.severity = none
+
+# Unused method parameters should be removed
+dotnet_diagnostic.S1172.severity = none
+
+# Nested code blocks should not be used
+dotnet_diagnostic.S1199.severity = none
+
+# "for" loop increment clauses should modify the loops' counters
+dotnet_diagnostic.S1994.severity = none
+
+# Enumeration type names should not have "Flags" or "Enum" suffixes
+dotnet_diagnostic.S2344.severity = none
+
+# Policy: Disable this enum naming rule; CA1008 still requires existing zero-valued flags members to be named None
+# Flags enumerations zero-value members should be named "None"
+dotnet_diagnostic.S2346.severity = none
+
+# Policy: Project permits write-only properties, consistent with CA1044
+# Write-only properties should not be used
+dotnet_diagnostic.S2376.severity = none
+
+# Mutable fields should not be "public static"
+dotnet_diagnostic.S2386.severity = none
+
+# Caller information arguments should not be provided explicitly
+dotnet_diagnostic.S3236.severity = none
+
+# Loops should be simplified with "LINQ" expressions
+dotnet_diagnostic.S3267.severity = none
+
+# Unassigned members should be removed
+dotnet_diagnostic.S3459.severity = none
+
+# Policy: Project permits non-public exception types, consistent with CA1064
+# Exception types should be "public"
+dotnet_diagnostic.S3871.severity = none
+
+# Mutable, non-private fields should not be "readonly"
+dotnet_diagnostic.S3887.severity = none
+
+# Classes that provide "Equals(<T>)" should implement "IEquatable<T>"
+dotnet_diagnostic.S3897.severity = none
+
+# "static" fields should be initialized inline
+dotnet_diagnostic.S3963.severity = none
+
+# "GC.SuppressFinalize" should not be called
+dotnet_diagnostic.S3971.severity = none
+
+# Public types may implement IEquatable<T> and still allow inheritance.
+# Classes implementing "IEquatable<T>" should be sealed
+dotnet_diagnostic.S4035.severity = none
+
+# Covered by CA2217
+# Non-flags enums should not be marked with "FlagsAttribute"
+dotnet_diagnostic.S4070.severity = none
+
+# Policy: Group members by purpose, not by name
+# Method overloads should be grouped together
+dotnet_diagnostic.S4136.severity = none
+
+# Awaitable method should be used
+dotnet_diagnostic.S6966.severity = none
+
+### Roslynator.Analyzers
+# Add braces (when expression spans over multiple lines)
+dotnet_diagnostic.RCS1001.severity = none
+
+# Add braces to if-else (when expression spans over multiple lines)
+dotnet_diagnostic.RCS1003.severity = none
+
+# Convert 'if' to 'return' statement
+dotnet_diagnostic.RCS1073.severity = none
+
+# Optimize LINQ method call
+dotnet_diagnostic.RCS1077.severity = none
+
+# Use auto-implemented property
+dotnet_diagnostic.RCS1085.severity = none
+
+# Mark local variable as const
+dotnet_diagnostic.RCS1118.severity = none
+
+# Declare enum member with zero value (when enum has FlagsAttribute)
+dotnet_diagnostic.RCS1135.severity = none
+
+# Add 'param' element to documentation comment
+dotnet_diagnostic.RCS1141.severity = none
+
+# Add 'typeparam' element to documentation comment
+dotnet_diagnostic.RCS1142.severity = none
+
+# Enum should declare explicit values
+dotnet_diagnostic.RCS1161.severity = none
+
+# Use constant instead of field
+dotnet_diagnostic.RCS1187.severity = none
+
+# Unnecessary usage of verbatim string literal
+dotnet_diagnostic.RCS1192.severity = none
+
+# Implement exception constructors
+dotnet_diagnostic.RCS1194.severity = none
+
+# Remove unused member declaration
+dotnet_diagnostic.RCS1213.severity = none
+
+# Simplify code branching
+dotnet_diagnostic.RCS1218.severity = none
+
+# Covered by S3260 for private classes and records outside tests. Internal types may remain open for inheritance.
+# Make class sealed
+dotnet_diagnostic.RCS1225.severity = none
+
+# Duplicate enum value
+dotnet_diagnostic.RCS1234.severity = none
+
+# Resource can be disposed asynchronously
+dotnet_diagnostic.RCS1261.severity = none
+
+### IDisposableAnalyzers
+# Implement IDisposable
+dotnet_diagnostic.IDISP006.severity = none
+
+# Add IDisposable interface
+dotnet_diagnostic.IDISP009.severity = none
+
+# Call base.Dispose(disposing)
+dotnet_diagnostic.IDISP010.severity = none
+
+### SharpSource
+# Policy: Enforce UTC usage through BannedSymbols.txt.
+# DateTime.Now was referenced
+dotnet_diagnostic.SS002.severity = none
+
+# The operands of a divisive expression are both integers and result in an implicit rounding.
+dotnet_diagnostic.SS003.severity = none
+
+# Add cases for missing enum member.
+dotnet_diagnostic.SS018.severity = none
+
+# Policy: Disable the blanket getter-exception restriction; CA1065 still checks getters with allowances for specific exception types
+# An exception is thrown from a property getter.
+dotnet_diagnostic.SS023.severity = none
+
+# An async overload is available
+dotnet_diagnostic.SS033.severity = none
+
+# An enum should explicitly specify its values
+dotnet_diagnostic.SS036.severity = none
+
+# Covered by S1643 for repeated string concatenation in loops outside tests.
+# A string was concatenated in a loop which introduces intermediate allocations. Consider using a StringBuilder or pre-allocated string instead.
+dotnet_diagnostic.SS058.severity = none
+
+### VS Threading analyzers
+# Policy: Opt in with a project-specific .editorconfig for JoinableTaskFactory threading models.
+# Avoid awaiting foreign Tasks
+dotnet_diagnostic.VSTHRD003.severity = none
+
+# Call async methods when in an async method
+dotnet_diagnostic.VSTHRD103.severity = none
+
+## Analyzer lifecycle and known limitations
+
+### Deprecated rules
+# Do not declare static members on generic types (deprecated; use CA1000 instead)
+dotnet_diagnostic.MA0018.severity = none
+
+# Covered by S2325 for static-member analysis.
+# Make method static (deprecated, use CA1822 instead)
+dotnet_diagnostic.MA0038.severity = none
+
+# Covered by S2325 for static-member analysis.
+# Make property static (deprecated, use CA1822 instead)
+dotnet_diagnostic.MA0041.severity = none
+
+## Enforced rules
+
+### .NET SDK analyzers
+# Types that own disposable fields should be disposable
+dotnet_diagnostic.CA1001.severity = error
+
+# Applies to externally visible enums by default. Non-flags enums need a zero-valued member; existing zero-valued flags members must be unique and named None.
+# Enums should have zero value
+dotnet_diagnostic.CA1008.severity = error
+
+# Interface methods should be callable by child types
+dotnet_diagnostic.CA1033.severity = error
+
+# Nested types should not be visible
+dotnet_diagnostic.CA1034.severity = error
+
+# Enums values should not be duplicated
+dotnet_diagnostic.CA1069.severity = error
+
+# Use ObjectDisposedException throw helper
+dotnet_diagnostic.CA1513.severity = error
+
+# Do not name enum values 'Reserved'
+dotnet_diagnostic.CA1700.severity = error
+
+# Parameter names should match base declaration
+dotnet_diagnostic.CA1725.severity = error
+
+# Use literals where appropriate
+dotnet_diagnostic.CA1802.severity = error
+
+# Validates externally visible structs at declaration; MA0065 and MA0066 add usage-specific checks.
+# Override equals and operator equals on value types
+dotnet_diagnostic.CA1815.severity = error
+
+# Prefer the 'Memory'-based overloads for 'ReadAsync' and 'WriteAsync'
+dotnet_diagnostic.CA1835.severity = error
+
+# Provide memory-based overrides of async methods when subclassing 'Stream'
+dotnet_diagnostic.CA1844.severity = error
+
+# Use the LoggerMessage delegates
+dotnet_diagnostic.CA1848.severity = error
+
+# Possible multiple enumerations of 'IEnumerable' collection
+dotnet_diagnostic.CA1851.severity = error
+
+# 'Buffer.BlockCopy' expects the number of bytes to be copied for the 'count' argument
+dotnet_diagnostic.CA2018.severity = error
+
+# Do not raise reserved exception types
+dotnet_diagnostic.CA2201.severity = error
+
+# Dispose methods should call base class dispose
+dotnet_diagnostic.CA2215.severity = error
+
+# Operator overloads have named alternates
+dotnet_diagnostic.CA2225.severity = error
+
+# Overload operator equals on overriding value type Equals
+dotnet_diagnostic.CA2231.severity = error
+
+# Do not use ConfigureAwaitOptions.SuppressThrowing with Task<TResult>
+dotnet_diagnostic.CA2261.severity = error
+
+# Do not compare Span<T> to 'null' or 'default'
+dotnet_diagnostic.CA2265.severity = error
+
+# Do not use insecure randomness
+dotnet_diagnostic.CA5394.severity = error
+
+### Meziantou.Analyzer
+# Add StructLayoutAttribute
+dotnet_diagnostic.MA0008.severity = error
+
+# Add regex evaluation timeout
+dotnet_diagnostic.MA0009.severity = error
+
+# Replaces CA2208
+# Specify the parameter name in ArgumentException
+dotnet_diagnostic.MA0015.severity = error
+
+# Replaces CA1002 and CA1819
+# Prefer using collection abstraction instead of implementation
+dotnet_diagnostic.MA0016.severity = error
+
+# Use RegexOptions.ExplicitCapture or named groups
+dotnet_diagnostic.MA0023.severity = error
+
+# Forward the CancellationToken parameter to methods that take one
+dotnet_diagnostic.MA0040.severity = error
+
+# Do not use blocking calls when the calling method is async
+dotnet_diagnostic.MA0042.severity = error
+
+# Replace constant Enum.ToString with nameof
+dotnet_diagnostic.MA0052.severity = error
+
+# The return value of the method should be used
+dotnet_diagnostic.MA0060.severity = error
+
+# Method overrides should not change default values
+dotnet_diagnostic.MA0061.severity = error
+
+# Complements CA1815 declaration checks
+# Default ValueType.Equals or HashCode is used for struct equality
+dotnet_diagnostic.MA0065.severity = error
+# Hash table unfriendly type is used in a hash table
+dotnet_diagnostic.MA0066.severity = error
+
+# Forward the CancellationToken using .WithCancellation()
+dotnet_diagnostic.MA0079.severity = error
+
+# Use Explicit enum value instead of 0
+dotnet_diagnostic.MA0099.severity = error
+
+# Use SequenceEqual instead of equality operator
+dotnet_diagnostic.MA0103.severity = error
+
+# Avoid closure by using an overload with the 'factoryArgument' parameter
+dotnet_diagnostic.MA0106.severity = error
+
+# Do not convert implicitly to DateTimeOffset
+dotnet_diagnostic.MA0132.severity = error
+
+# Use DateTimeOffset instead of relying on the implicit conversion
+dotnet_diagnostic.MA0133.severity = error
+
+# Use System.OperatingSystem to check the current OS
+dotnet_diagnostic.MA0144.severity = error
+
+# Replaces IDE0330
+# Use System.Threading.Lock
+dotnet_diagnostic.MA0158.severity = error
+
+# Use 'Order' instead of 'OrderBy'
+dotnet_diagnostic.MA0159.severity = error
+
+# Use ContainsKey instead of TryGetValue
+dotnet_diagnostic.MA0160.severity = error
+
+# Replaces CA1812
+# Avoid unused internal types
+dotnet_diagnostic.MA0182.severity = error
+
+# Do not use zero-valued enum flags in flag checks
+dotnet_diagnostic.MA0201.severity = error
+
+# Conditional nullable attribute requires a member that returns bool
+dotnet_diagnostic.MA0246.severity = error
+
+# MemberNotNull attribute has no effect
+dotnet_diagnostic.MA0247.severity = error
+
+# DoesNotReturnIf attribute requires a bool parameter
+dotnet_diagnostic.MA0248.severity = error
+
+### SonarAnalyzer.CSharp
+# Nested blocks of code should not be left empty
+dotnet_diagnostic.S108.severity = error
+
+# Assignments should not be made from within sub-expressions
+dotnet_diagnostic.S1121.severity = error
+
+# Methods should not be empty
+dotnet_diagnostic.S1186.severity = error
+
+# "Equals(Object)" and "GetHashCode()" should be overridden in pairs
+dotnet_diagnostic.S1206.severity = error
+
+# Floating point numbers should not be tested for equality
+dotnet_diagnostic.S1244.severity = error
+
+# A "while" loop should be used instead of a "for" loop
+dotnet_diagnostic.S1264.severity = error
+
+# Private fields only used as local variables in methods should become local variables
+dotnet_diagnostic.S1450.severity = error
+
+# Unused local variables should be removed
+dotnet_diagnostic.S1481.severity = error
+
+# Strings should not be concatenated using '+' in a loop
+dotnet_diagnostic.S1643.severity = error
+
+# An abstract class should have both abstract and concrete methods
+dotnet_diagnostic.S1694.severity = error
+
+# Loops with at most one iteration should be refactored
+dotnet_diagnostic.S1751.severity = error
+
+# Unused assignments should be removed
+dotnet_diagnostic.S1854.severity = error
+
+# Two branches in a conditional structure should not have exactly the same implementation
+dotnet_diagnostic.S1871.severity = error
+
+# Inheritance list should not be redundant
+dotnet_diagnostic.S1939.severity = error
+
+# Classes should not be empty
+dotnet_diagnostic.S2094.severity = error
+
+# Exceptions should be either logged or rethrown but not both
+dotnet_diagnostic.S2139.severity = error
+
+# Arguments should be passed in the same order as the method parameters
+dotnet_diagnostic.S2234.severity = error
+
+# Trivial properties should be auto-implemented
+dotnet_diagnostic.S2292.severity = error
+
+# "async" and "await" should not be used as identifiers
+dotnet_diagnostic.S2306.severity = error
+
+# Unused type parameters should be removed
+dotnet_diagnostic.S2326.severity = error
+
+# Flags enumerations should explicitly initialize all their members
+dotnet_diagnostic.S2345.severity = error
+
+# Properties should not make collection or array copies
+dotnet_diagnostic.S2365.severity = error
+
+# Generic exceptions should not be ignored
+dotnet_diagnostic.S2486.severity = error
+
+# Logging templates should be constant
+dotnet_diagnostic.S2629.severity = error
+
+# "IndexOf" checks should not be for positive numbers
+dotnet_diagnostic.S2692.severity = error
+
+# Tests should include assertions
+dotnet_diagnostic.S2699.severity = error
+
+# Methods named "Dispose" should implement "IDisposable.Dispose"
+dotnet_diagnostic.S2953.severity = error
+
+# LINQ expressions should be simplified
+dotnet_diagnostic.S2971.severity = error
+
+# Reflection should not be used to increase accessibility of classes, methods, or fields
+dotnet_diagnostic.S3011.severity = error
+
+# Inner class members should not shadow outer class "static" or type members
+dotnet_diagnostic.S3218.severity = error
+
+# Method calls should not resolve ambiguously to overloads with "params"
+dotnet_diagnostic.S3220.severity = error
+
+# Generic type parameters should be co/contravariant when possible
+dotnet_diagnostic.S3246.severity = error
+
+# Non-derived "private" classes and records should be "sealed"
+dotnet_diagnostic.S3260.severity = error
+
+# Attribute, EventArgs, and Exception type names should end with the type being extended
+dotnet_diagnostic.S3376.severity = error
+
+# Method overloads with default parameter values should not overlap
+dotnet_diagnostic.S3427.severity = error
+
+# "[Optional]" should not be used on "ref" or "out" parameters
+dotnet_diagnostic.S3447.severity = error
+
+# "SafeHandle.DangerousGetHandle" should not be called
+dotnet_diagnostic.S3869.severity = error
+
+# "IDisposable" should be implemented correctly
+dotnet_diagnostic.S3881.severity = error
+
+# Insecure temporary file creation methods should not be used
+dotnet_diagnostic.S5445.severity = error
+
+# Always set the "DateTimeKind" when creating new "DateTime" instances
+dotnet_diagnostic.S6562.severity = error
+
+# Logging in a catch clause should pass the caught exception as a parameter.
+dotnet_diagnostic.S6667.severity = error
+
+# Log message template placeholders should be in the right order
+dotnet_diagnostic.S6673.severity = error
+
+### Roslynator.Analyzers
+# Use nameof operator
+dotnet_diagnostic.RCS1015.severity = error
+
+# Add parentheses when necessary
+dotnet_diagnostic.RCS1123.severity = error
+
+# Unused parameter
+dotnet_diagnostic.RCS1163.severity = error
+
+# Optimize StringBuilder.Append/AppendLine call
+dotnet_diagnostic.RCS1197.severity = error
+
+# Order named arguments according to the order of parameters
+dotnet_diagnostic.RCS1205.severity = error
+
+# Order type parameter constraints
+dotnet_diagnostic.RCS1209.severity = error
+
+# Unnecessary null-forgiving operator
+dotnet_diagnostic.RCS1249.severity = error
+
+# Unnecessary enum flag
+dotnet_diagnostic.RCS1258.severity = error
+
+# Simplify numeric comparison
+dotnet_diagnostic.RCS1268.severity = error
+
+### IDisposableAnalyzers
+# Dispose previous before re-assigning
+dotnet_diagnostic.IDISP003.severity = error
+
+# Don't assign member with injected and created disposables
+dotnet_diagnostic.IDISP008.severity = error
+
+# Don't use reference types in finalizer context
+dotnet_diagnostic.IDISP023.severity = error
+
+# Don't call GC.SuppressFinalize(this) when the type is sealed and has no finalizer
+dotnet_diagnostic.IDISP024.severity = error
+
+### SharpSource
+# Implement Equals() and GetHashcode() methods for a type used in a collection.
+dotnet_diagnostic.SS004.severity = error
+
+# HttpContext was stored in a field
+dotnet_diagnostic.SS038.severity = error
+
+# An object implements IAsyncDisposable and can be disposed of asynchronously in the context it is used
+dotnet_diagnostic.SS059.severity = error
+
+### Banned API analyzers
+# Do not use banned APIs
+dotnet_diagnostic.RS0030.severity = error
+
+# The list of banned symbols contains a duplicate
+dotnet_diagnostic.RS0031.severity = error
+
+## Compiler diagnostics
+# Parameter '{0}' has no matching param tag in the XML comment for '{1}' (but other parameters do)
+dotnet_diagnostic.CS1573.severity = error
+
+# XML comment has cref attribute '{0}' that could not be resolved
+dotnet_diagnostic.CS1574.severity = error
+
+# Invalid type for parameter {0} in XML comment cref attribute: '{1}'
+dotnet_diagnostic.CS1580.severity = error
+
+# Invalid return type in XML comment cref attribute
+dotnet_diagnostic.CS1581.severity = error
+
+# XML comment has syntactically incorrect cref attribute '{0}'
+dotnet_diagnostic.CS1584.severity = error
+
+# Missing XML comment for publicly visible type or member '{0}'
+dotnet_diagnostic.CS1591.severity = error
+
+# Parameter '{0}' must have a non-null value when exiting with '{1}'.
+dotnet_diagnostic.CS8762.severity = error

@@ -1,0 +1,16 @@
+<Project>
+
+  <Import Project="Sdk.MSBuildPackage.props" />
+
+  <PropertyGroup>
+    <PackageTags>genbox;sdk</PackageTags>
+  </PropertyGroup>
+
+  <!-- Each role package carries the shared SDK files and its own role settings. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)Genbox.Sdk.Role.props" Pack="true" PackagePath="Sdk/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)Sdk.Readme.md" Pack="true" PackagePath="README.md" />
+    <None Include="$(MSBuildThisFileDirectory)Core/**/*" Pack="true" PackagePath="Sdk/Core/%(RecursiveDir)" Visible="false" />
+  </ItemGroup>
+
+</Project>

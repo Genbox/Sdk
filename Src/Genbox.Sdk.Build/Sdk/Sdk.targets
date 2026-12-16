@@ -1,0 +1,17 @@
+<Project>
+
+  <Import Project="Version.props" Condition="Exists('Version.props')" />
+
+  <ItemGroup>
+    <!-- A bare version is a minimum. The brackets pin the Builder of the same release, so NuGet cannot pick a newer one. -->
+    <PackageReference Include="Genbox.Sdk.Builder" Version="[$(GenboxBuilderVersion)]" />
+    <Using Include="Genbox.Sdk.Builder" />
+  </ItemGroup>
+
+  <Target Name="CheckBuilderVersion" BeforeTargets="CollectPackageReferences" Condition="'$(GenboxBuilderVersion)' == ''">
+    <Error Text="Genbox.Sdk.Build has no Builder version. Use the packed SDK from NuGet." />
+  </Target>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+</Project>

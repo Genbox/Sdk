@@ -1,0 +1,18 @@
+is_global = true
+global_level = 60
+
+## ConfigureAwait
+# Use ConfigureAwait(false) by convention. CA2007 accepts either true or false.
+# Sdk.targets suppresses CA2007 when Fody adds the calls.
+# Consider calling ConfigureAwait on the awaited task
+dotnet_diagnostic.CA2007.severity = error
+
+## Public API analyzers
+# Start editor API tracking when the project adds its release baseline files.
+dotnet_public_api_analyzer.require_api_files = true
+
+# Add public types and members to the declared API
+dotnet_diagnostic.RS0016.severity = error
+
+# Remove deleted types and members from the declared API
+dotnet_diagnostic.RS0017.severity = error

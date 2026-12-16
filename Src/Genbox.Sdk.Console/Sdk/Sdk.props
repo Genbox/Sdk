@@ -1,0 +1,10 @@
+<Project>
+
+  <PropertyGroup>
+    <_GenboxRole>Console</_GenboxRole>
+    <_GenboxRoleKind>Application</_GenboxRoleKind>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Genbox.Sdk.Role.props'))" />
+
+</Project>

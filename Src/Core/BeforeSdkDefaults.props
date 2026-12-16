@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- Apply the configured prefix before the project body. BenchmarkDotNet looks up the project by assembly name. -->
+  <PropertyGroup Label="Assembly and namespace naming">
+    <_GenboxPublicName>$(MSBuildProjectName)</_GenboxPublicName>
+    <_GenboxPublicName Condition="!$(MSBuildProjectName.StartsWith('$(AssemblyNamePrefix)', System.StringComparison.OrdinalIgnoreCase))">$(AssemblyNamePrefix)$(MSBuildProjectName)</_GenboxPublicName>
+    <AssemblyName Condition="'$(AssemblyName)' == '' AND '$(SdkRole)' != 'Benchmark'">$(_GenboxPublicName)</AssemblyName>
+    <RootNamespace Condition="'$(RootNamespace)' == ''">$(_GenboxPublicName.Replace(' ', '_').Replace('-', '_'))</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Directory settings are available here, before the .NET SDK supplies its defaults. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors Condition="'$(TreatWarningsAsErrors)' == '' AND '$(ContinuousIntegrationBuild)' == 'true'">true</TreatWarningsAsErrors>
+    <CheckForOverflowUnderflow Condition="'$(CheckForOverflowUnderflow)' == '' AND '$(Configuration)' != 'Release'">true</CheckForOverflowUnderflow>
+  </PropertyGroup>
+
+</Project>

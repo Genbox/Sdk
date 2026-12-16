@@ -1,0 +1,25 @@
+<Project>
+
+  <ItemGroup>
+    <SdkPackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" PrivateAssets="all" />
+    <SdkPackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all" />
+    <SdkPackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" PrivateAssets="all" />
+
+    <None Include="$(MSBuildThisFileDirectory)testconfig.json" Link="$(AssemblyName).testconfig.json" CopyToOutputDirectory="IfDifferent"
+          Condition="!Exists('$(MSBuildProjectDirectory)/testconfig.json')" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- VerifySetup.cs turns off external diff tools and checks the repository's rules for snapshot files. -->
+  <ItemGroup Condition="'$(IncludeVerify)' == 'true'">
+    <SdkPackageReference Include="Verify.XunitV3" Version="33.9.0" PrivateAssets="all" />
+    <Compile Include="$(MSBuildThisFileDirectory)VerifySetup.cs" Link="Genbox.Sdk/VerifySetup.cs" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(IncludeAnalyzers)' == 'true'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Genbox.Sdk.Test.globalconfig" />
+  </ItemGroup>
+
+  <Import Project="$(_GenboxCoreSdkDirectory)Sdk.targets" />
+
+</Project>

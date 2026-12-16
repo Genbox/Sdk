@@ -1,0 +1,30 @@
+<Project>
+
+  <ItemGroup>
+    <SdkPackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <SdkPackageReference Include="IDisposableAnalyzers" Version="4.0.8" PrivateAssets="all" />
+    <SdkPackageReference Include="Roslynator.Analyzers" Version="5.1.0" PrivateAssets="all" />
+    <SdkPackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" PrivateAssets="all" />
+    <SdkPackageReference Include="SharpSource" Version="1.33.4" PrivateAssets="all" />
+    <SdkPackageReference Include="Meziantou.Analyzer" Version="3.0.357" PrivateAssets="all" />
+    <SdkPackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Genbox.Sdk.globalconfig" />
+
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <AdditionalFiles Include="$(_GenboxRoot)Src/BannedSymbols.txt" Condition="Exists('$(_GenboxRoot)Src/BannedSymbols.txt')" />
+  </ItemGroup>
+
+  <!-- A project that opted into unsafe code does not need Sonar to flag it as security-sensitive. -->
+  <PropertyGroup Condition="'$(AllowUnsafeBlocks)' == 'true'">
+    <NoWarn>$(NoWarn);S6640</NoWarn>
+  </PropertyGroup>
+
+  <!-- Every inner build compiles the same guards. A netstandard target needs them even when another target has throw helpers. -->
+  <PropertyGroup Condition="($(TargetFramework.StartsWith('netstandard')) OR $(TargetFrameworks.Contains('netstandard'))) AND '$(IncludePolyfill)' != 'true'">
+    <NoWarn>$(NoWarn);CA1510;CA1511;CA1512;CA1513</NoWarn>
+  </PropertyGroup>
+
+</Project>

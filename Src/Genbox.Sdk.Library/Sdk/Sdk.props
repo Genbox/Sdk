@@ -1,0 +1,17 @@
+<Project>
+
+  <PropertyGroup>
+    <_GenboxRole>Library</_GenboxRole>
+    <_GenboxRoleKind>Library</_GenboxRoleKind>
+    <EnablePublicApiTracking Condition="'$(EnablePublicApiTracking)' == ''">true</EnablePublicApiTracking>
+    <ProduceReferenceAssembly Condition="'$(ProduceReferenceAssembly)' == ''">true</ProduceReferenceAssembly>
+    <EnablePackageValidation Condition="'$(EnablePackageValidation)' == ''">true</EnablePackageValidation>
+    <ApiCompatEnableRuleCannotChangeParameterName Condition="'$(ApiCompatEnableRuleCannotChangeParameterName)' == ''">true</ApiCompatEnableRuleCannotChangeParameterName>
+    <GenerateDocumentationFile Condition="'$(GenerateDocumentationFile)' == ''">true</GenerateDocumentationFile>
+    <IncludeSymbols Condition="'$(IncludeSymbols)' == ''">true</IncludeSymbols>
+    <SymbolPackageFormat Condition="'$(SymbolPackageFormat)' == ''">snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Genbox.Sdk.Role.props'))" />
+
+</Project>

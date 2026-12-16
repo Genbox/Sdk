@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "classifications": [
+    "Genbox",
+    ".NET",
+    "Source Generator"
+  ],
+  "identity": "Genbox.Sdk.Templates.Generator",
+  "name": "Genbox C# Source Generator",
+  "shortName": "genbox-generator",
+  "symbols": {
+    "tests": {
+      "description": "Include xUnit tests that compile and call the generated code",
+      "defaultValue": "true"
+    },
+    "examples": {
+      "defaultValue": "true"
+    },
+    "benchmarks": {
+      "defaultValue": "false"
+    },
+    "pack": {
+      "description": "Package the generator as a C# analyzer and include the release workflow when workflows are enabled",
+      "defaultValue": "true"
+    },
+    "workflows": {
+      "defaultValue": "true"
+    },
+    "generatorRepository": {
+      "type": "computed",
+      "value": "true"
+    },
+    "libraryRepository": {
+      "type": "computed",
+      "value": "false"
+    },
+    "web": {
+      "type": "computed",
+      "value": "false"
+    }
+  },
+  "additionalConfigFiles": [
+    "shared.template.json"
+  ]
+}

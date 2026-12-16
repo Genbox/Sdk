@@ -1,0 +1,17 @@
+<!--#if (web) -->
+<Project Sdk="Genbox.Sdk.Web">
+  <!--#else -->
+  <Project Sdk="Genbox.Sdk.Console">
+    <!--#endif -->
+
+    <!--#if (packaged) -->
+    <PropertyGroup>
+      <PackAsTool>true</PackAsTool>
+      <ToolCommandName>$(MSBuildProjectName.ToLowerInvariant().Replace(' ', '-'))</ToolCommandName>
+      <!-- A release requires a description and tags. -->
+      <Description></Description>
+      <PackageTags></PackageTags>
+    </PropertyGroup>
+    <!--#endif -->
+
+  </Project>

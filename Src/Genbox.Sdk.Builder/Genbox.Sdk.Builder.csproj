@@ -1,0 +1,34 @@
+<Project>
+
+  <!-- The Builder is built with the Library role from this checkout, so the SDK is exercised by its own tooling. -->
+  <Import Project="../Genbox.Sdk.Library/Sdk/Sdk.props" />
+  <Import Project="../Sdk.Package.props" />
+
+  <PropertyGroup>
+    <!-- The version comes from Sdk.Package.props, shared with the SDK packages. Genbox.Sdk.Build references this exact version. -->
+    <IncludeMinVer>false</IncludeMinVer>
+    <Description>Builds, tests, packs, benchmarks, and updates repositories that use Genbox.Sdk. A repository runs it from Build.cs through Genbox.Sdk.Build.</Description>
+    <PackageTags>genbox;dotnet;msbuild;sdk;build;ci;nuget</PackageTags>
+    <PackageReadmeSource>../../Docs/Builder.md</PackageReadmeSource>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Genbox.Sdk.IntegrationTests" />
+    <PackageReference Include="Meziantou.Framework.NuGetPackageValidation" Version="2.0.25" />
+    <PackageReference Include="NuGet.Packaging" Version="8.0.1" />
+    <PackageReference Include="NuGet.Versioning" Version="8.0.1" />
+    <PackageReference Include="ReportGenerator.Core" Version="5.6.3" />
+    <!-- ReportGenerator.Core references System.Text.Json 11.0.0, which has known vulnerabilities. -->
+    <PackageReference Include="System.Text.Json" Version="11.0.1" />
+  </ItemGroup>
+
+  <Import Project="../Sdk.SharedFiles.props" />
+
+  <ItemGroup>
+    <EmbeddedResource Include="@(SdkSharedFile)" LogicalName="%(ResourceName)" Visible="false" />
+    <EmbeddedResource Include="Packaging/PowerShellModule.ps1" LogicalName="PowerShellModule.ps1" />
+  </ItemGroup>
+
+  <Import Project="../Genbox.Sdk.Library/Sdk/Sdk.targets" />
+
+</Project>

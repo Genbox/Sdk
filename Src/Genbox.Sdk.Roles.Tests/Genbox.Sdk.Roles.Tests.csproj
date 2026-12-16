@@ -1,0 +1,34 @@
+<Project>
+
+  <Import Project="../Genbox.Sdk.Test/Sdk/Sdk.props" />
+
+  <!-- Evaluates small projects against the SDK files of this checkout. -->
+  <ItemGroup>
+    <Compile Include="../TestUtilities/TestDirectory.cs" Link="TestDirectory.cs" />
+    <Reference Include="$(RoslynTargetsPath)/bincore/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="$(RoslynTargetsPath)/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Import Project="../Genbox.Sdk.Test/Sdk/Sdk.targets" />
+
+  <!-- Run after the SDK selects its analysis-level configuration. -->
+  <Target Name="WriteAnalyzerPaths" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_RuleSource Include="@(EditorConfigFiles)" Condition="$([System.String]::Copy('%(EditorConfigFiles.Filename)').StartsWith('analysislevel_'))" />
+      <_RuleSource Include="@(Analyzer)" />
+      <!-- Keep generators that also ship analyzers, such as GeneratedRegex. -->
+      <_RuleSource Remove="@(_RuleSource)"
+                   Condition="'%(_RuleSource.Filename)' == 'Microsoft.CodeAnalysis.BannedApiAnalyzers'
+                              OR $([System.String]::Copy('%(_RuleSource.Filename)').StartsWith('Roslynator_Analyzers_'))
+                              OR $([System.Text.RegularExpressions.Regex]::IsMatch('%(_RuleSource.Filename)', '\.(CodeFixes|CodeFixers|fixes|Workspaces|SourceGeneration|JSImportGenerator)$'))" />
+      <_RuleSource Include="$(RoslynTargetsPath)/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+      <_RuleSource Include="$(MSBuildSDKsPath)/Microsoft.NET.Sdk/codestyle/cs/*.CodeStyle.dll" />
+      <!-- Inspect Library diagnostics without running the analyzer on the tests. -->
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.NuGetPackageId)' == 'Microsoft.CodeAnalysis.PublicApiAnalyzers'" />
+      <FileWrites Include="$(TargetDir)AnalyzerPaths.txt" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(TargetDir)AnalyzerPaths.txt" Lines="@(_RuleSource->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+</Project>

@@ -1,0 +1,62 @@
+name: SDK CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # The repository validates itself with its own Builder, built from source by Build.cs.
+  validate:
+    uses: Genbox/.github/.github/workflows/shared-validate.yml@fda00a8d8bdf19168a9bc2a6166178152bcd8e62 # 0.1.0
+    with:
+      pack: false
+      coverage: false
+
+  # Packs the SDK, generates a repository from every template, and builds each one with the packed Builder through Genbox.Sdk.Build.
+  templates:
+    concurrency:
+      group: sdk-templates-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: ${{ github.ref_type != 'tag' }}
+    name: Templates (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Run integration tests
+        run: dotnet Build.cs -- test --group integration --continuous-integration
+
+      - name: Pack and test the templates
+        run: ./Scripts/Test-Templates.ps1 -Packages artifacts/template-packages -ValidateWorkflowPins:($IsLinux -and $env:GITHUB_REF_TYPE -eq 'tag')
+
+      - name: Upload packages
+        if: github.ref_type == 'tag' && matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-packages
+          compression-level: 0
+          retention-days: 90
+          path: |
+            artifacts/template-packages/*.nupkg
+            artifacts/template-packages/*.snupkg
+          if-no-files-found: error

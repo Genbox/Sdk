@@ -1,0 +1,34 @@
+<Project>
+
+  <!-- The compiler loads the generator in its own process. It supplies Roslyn at runtime. -->
+  <PropertyGroup>
+    <TargetFramework Condition="'$(TargetFramework)' == '' AND '$(TargetFrameworks)' == ''">netstandard2.0</TargetFramework>
+    <!-- A companion lib/ assembly needs a matching framework group in the nuspec, even with no dependencies. -->
+    <SuppressDependenciesWhenPacking Condition="'$(SuppressDependenciesWhenPacking)' == '' AND '$(IncludeBuildOutput)' != 'true'">$(DevelopmentDependency)</SuppressDependenciesWhenPacking>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Visual Studio 2022 17.14 hosts Roslyn 4.14. A newer compiler reference prevents it from loading the generator (CS9057). -->
+    <SdkPackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" PrivateAssets="all" />
+    <!-- These analyzers run only when building the generator, so updating them does not raise the Roslyn version required by consumers. -->
+    <SdkPackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" PrivateAssets="all" Condition="'$(IncludeAnalyzers)' == 'true'" />
+  </ItemGroup>
+
+  <!-- Validate the outer build before it dispatches to each framework, and pack even when the build is skipped. -->
+  <Target Name="_GenboxValidateSourceGeneratorFramework" BeforeTargets="PrepareForBuild;DispatchToInnerBuilds;_IntermediatePack;_GenboxPackSourceGenerator">
+    <Error Condition="'$(TargetFrameworks)' != '' OR '$(TargetFramework)' != 'netstandard2.0'"
+           Text="Source generators require TargetFramework=netstandard2.0. Remove TargetFrameworks and omit TargetFramework to use the SDK default." />
+  </Target>
+
+  <!-- TargetPath is available after evaluation, including when Builder packs an existing build. -->
+  <Target Name="_GenboxPackSourceGenerator" BeforeTargets="_GetPackageFiles" Condition="'$(IsPackable)' == 'true'">
+    <Error Condition="!Exists('$(TargetPath)')" Text="Build the source generator before packing. Missing assembly: $(TargetPath)" />
+    <ItemGroup>
+      <None Include="$(TargetPath)" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+      <None Include="$(TargetDir)$(TargetName).pdb" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+    </ItemGroup>
+  </Target>
+
+  <Import Project="$(_GenboxCoreSdkDirectory)Sdk.targets" />
+
+</Project>

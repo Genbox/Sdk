@@ -1,0 +1,54 @@
+is_global = true
+global_level = 60
+
+## Shared state
+# Sonar skips S2223 in xUnit projects. CA2211 catches visible mutable static fields that tests can share.
+# Non-constant fields should not be visible
+dotnet_diagnostic.CA2211.severity = error
+
+## Test inputs
+# xUnit supplies the arguments to theory methods.
+# Validate arguments of public methods
+dotnet_diagnostic.CA1062.severity = none
+
+# xUnit needs public test classes, collection definitions and constructor-injected fixtures.
+# Consider making public types internal
+dotnet_diagnostic.CA1515.severity = none
+
+# Tests use non-cryptographic randomness for generated inputs.
+# Do not use insecure randomness
+dotnet_diagnostic.CA5394.severity = none
+
+# Assertions compare strings and string sequences ordinally.
+# IEqualityComparer<string> or IComparer<string> is missing
+dotnet_diagnostic.MA0002.severity = none
+
+# Test data arrays are inline by design.
+# Avoid constant arrays as arguments
+dotnet_diagnostic.CA1861.severity = suggestion
+
+## xUnit analyzers
+# Tests must never make an internal type public: that grows the public API of the library under test.
+# A theory whose data uses internal types is internal, and so is its MemberData method. xunit v3 reads
+# non-public static methods; MemberData properties and fields must still be public, or the theory fails at run time.
+# MemberData must reference a public member
+dotnet_diagnostic.xUnit1016.severity = none
+
+# MA0040 (an error in the shared configuration) and xUnit1051 (on by default) both report a missing
+# cancellation token in a test. Neither is turned off here: MA0040 also checks helper methods, while
+# xUnit1051 catches explicit default(CancellationToken) in test methods.
+
+# Theory methods should use all of their parameters
+dotnet_diagnostic.xUnit1026.severity = error
+
+# Do not use equality check to check for collection size.
+dotnet_diagnostic.xUnit2013.severity = error
+
+# Boolean assertions should not be negated
+dotnet_diagnostic.xUnit2022.severity = error
+
+# Do not use collection methods for single-item collections
+dotnet_diagnostic.xUnit2023.severity = error
+
+# Do not use Assert.Empty to check if a value does not exist in a collection
+dotnet_diagnostic.xUnit2029.severity = error

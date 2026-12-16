@@ -1,0 +1,95 @@
+<Project>
+
+  <PropertyGroup Condition="'$(_GenboxRoleKind)' != 'Library' AND '$(TargetFramework)' == '' AND '$(TargetFrameworks)' == ''">
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Authors Condition="'$(Authors)' == ''">Ian Qvist</Authors>
+    <Copyright Condition="'$(Copyright)' == ''">Copyright $([System.DateTime]::UtcNow.Year), by $(Authors). All rights reserved.</Copyright>
+  </PropertyGroup>
+
+  <!-- The project can set Configuration after the SDK props have loaded. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DeterministicSourcePaths Condition="'$(DeterministicSourcePaths)' == ''">true</DeterministicSourcePaths>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IncludeAnalyzers)' == 'false'">
+    <EnableNETAnalyzers Condition="'$(EnableNETAnalyzers)' == ''">false</EnableNETAnalyzers>
+    <RunAnalyzersDuringBuild Condition="'$(RunAnalyzersDuringBuild)' == ''">false</RunAnalyzersDuringBuild>
+    <RunAnalyzersDuringLiveAnalysis Condition="'$(RunAnalyzersDuringLiveAnalysis)' == ''">false</RunAnalyzersDuringLiveAnalysis>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsPackable Condition="'$(IsPackable)' == '' AND ('$(_GenboxRoleKind)' == 'Library' OR '$(PackAsTool)' == 'true')">true</IsPackable>
+    <IsPackable Condition="'$(IsPackable)' == ''">false</IsPackable>
+    <IncludeMinVer Condition="'$(IncludeMinVer)' == ''">$(IsPackable)</IncludeMinVer>
+  </PropertyGroup>
+
+  <Import Project="ProjectReferences.targets" />
+  <Import Project="Packaging.targets" Condition="'$(IsPackable)' == 'true'" />
+  <Import Project="Analyzers.targets" Condition="'$(IncludeAnalyzers)' == 'true'" />
+
+  <ItemGroup Condition="'$(IncludeMinVer)' == 'true'">
+    <SdkPackageReference Include="MinVer" Version="8.0.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Include minor and patch in the assembly identity. MinVer defaults to major.0.0.0. -->
+  <Target Name="ModifyAssemblyVersion" AfterTargets="MinVer" Condition="'$(IncludeMinVer)' == 'true' AND '$(MinVerVersion)' != ''">
+    <PropertyGroup>
+      <AssemblyVersion>$(MinVerMajor).$(MinVerMinor).$(MinVerPatch).0</AssemblyVersion>
+    </PropertyGroup>
+  </Target>
+
+  <Choose>
+    <When Condition="'$(EnableConfigureAwaitFody)' == 'true' AND '$(WeaverConfiguration)' == ''">
+      <PropertyGroup>
+        <WeaverConfiguration>
+          <Weavers>
+            <ConfigureAwait ContinueOnCapturedContext="false" />
+          </Weavers>
+        </WeaverConfiguration>
+        <NoWarn Condition="'$(SdkRole)' == 'Library'">$(NoWarn);CA2007</NoWarn>
+      </PropertyGroup>
+      <ItemGroup>
+        <SdkPackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
+        <SdkPackageReference Include="ConfigureAwait.Fody" Version="3.4.1" PrivateAssets="all" />
+      </ItemGroup>
+    </When>
+  </Choose>
+
+  <ItemGroup Condition="'$(_GenboxRoleKind)' == 'Support'">
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" Exclude="@(AssemblyAttribute)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(_GenboxRoleKind)' == 'Library'">
+    <SdkPackageReference Include="JetBrains.Annotations" Version="2026.2.0" PrivateAssets="all" Condition="'$(IncludeJetBrainsAnnotations)' == 'true'" />
+    <SdkPackageReference Include="Meziantou.Polyfill" Version="1.0.174" PrivateAssets="all" Condition="'$(IncludePolyfill)' == 'true'" />
+  </ItemGroup>
+
+  <!-- A repository's own reference or central version wins. With central package management, which a Directory.Packages.props turns on, only PackageVersion supplies the version. -->
+  <ItemGroup>
+    <PackageVersion Include="@(SdkPackageReference)" Exclude="@(PackageVersion)" KeepMetadata="Version" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
+    <PackageReference Include="@(SdkPackageReference)" Exclude="@(PackageReference)">
+      <Version Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Wait for local sponsorship declarations. Update-Versions.ps1 warns before the exemption expires. -->
+  <Target Name="_GenboxDefaultVerifyExemption" BeforeTargets="BeforeBuild" Condition="'$(Verify_SponsorshipExemption)$(Verify_GitHubSponsorAccount)$(Verify_OpenCollectiveSponsorAccount)$(Verify_PolarSponsorAccount)$(Verify_SponsorshipLicensedUntil)$(Verify_SponsorshipLicenseIgnored)' == ''">
+    <ItemGroup>
+      <_GenboxVerifyReference Include="@(PackageReference)" Condition="'%(Identity)' == 'Verify' OR $([System.String]::Copy('%(Identity)').StartsWith('Verify.', System.StringComparison.OrdinalIgnoreCase))" />
+    </ItemGroup>
+    <PropertyGroup Condition="'@(_GenboxVerifyReference)' != ''">
+      <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
+      <Verify_SponsorshipExemptionUntil Condition="'$(Verify_SponsorshipExemptionUntil)' == ''">2027-12</Verify_SponsorshipExemptionUntil>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="_GenboxValidateRole" BeforeTargets="CollectPackageReferences;PrepareForBuild">
+    <Error Condition="'$(SdkRole)' != '$(_GenboxRole)'" Text="SdkRole is set by the project SDK. Select another SDK in the project file to change roles." />
+  </Target>
+
+  <Import Project="Sdk.targets" Sdk="$(_GenboxDotNetSdk)" />
+
+</Project>

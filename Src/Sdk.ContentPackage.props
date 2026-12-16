@@ -1,0 +1,15 @@
+<Project>
+
+  <Import Project="Sdk.Package.props" />
+
+  <!-- SDKs and templates ship files only. Skip the empty assembly and its build outputs. -->
+  <PropertyGroup>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <SkipCompilerExecution>true</SkipCompilerExecution>
+    <SkipCopyBuildProduct>true</SkipCopyBuildProduct>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+  </PropertyGroup>
+
+</Project>

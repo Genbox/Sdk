@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="../Sdk.MSBuildPackage.props" />
+
+  <!-- The SDK of a repository's Build.cs. It holds no shared Genbox.Sdk files: Build.cs builds apart from the repository's settings. -->
+  <PropertyGroup>
+    <Description>The MSBuild SDK of a repository's Build.cs. It references the Genbox.Sdk.Builder of the same version and keeps the repository's build settings out of Build.cs.</Description>
+    <PackageTags>genbox;sdk;build</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
+
+  <!-- The package records its own version, so Sdk.targets references the Builder of the same release. -->
+  <Target Name="AddBuilderVersion" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_BuilderVersionFile>$(IntermediateOutputPath)Version.props</_BuilderVersionFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_BuilderVersionFile)" Lines="&lt;Project&gt;&lt;PropertyGroup&gt;&lt;GenboxBuilderVersion&gt;$(PackageVersion)&lt;/GenboxBuilderVersion&gt;&lt;/PropertyGroup&gt;&lt;/Project&gt;" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <None Include="$(_BuilderVersionFile)" Pack="true" PackagePath="Sdk/Version.props" />
+    </ItemGroup>
+  </Target>
+
+</Project>

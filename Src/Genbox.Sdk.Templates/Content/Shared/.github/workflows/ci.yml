@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  #if (packaged)
+  workflow_call:
+#endif
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: Genbox/.github/.github/workflows/shared-validate.yml@fda00a8d8bdf19168a9bc2a6166178152bcd8e62 # 0.1.0
+    #if (!packaged || !tests)
+    with:
+      #if (!packaged)
+      pack: false
+      #endif
+      #if (!tests)
+      coverage: false
+      #endif
+    #endif

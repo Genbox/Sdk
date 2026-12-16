@@ -1,0 +1,29 @@
+<Solution>
+  <Project Path="Src/Genbox.Sdk.Build/Genbox.Sdk.Build.csproj" />
+  <Project Path="Src/Genbox.Sdk.Builder/Genbox.Sdk.Builder.csproj" />
+  <Project Path="Src/Genbox.Sdk.Builder.Tests/Genbox.Sdk.Builder.Tests.csproj" />
+  <Project Path="Src/Genbox.Sdk.IntegrationTests/Genbox.Sdk.IntegrationTests.csproj" />
+  <Project Path="Src/Genbox.Sdk.Roles.Tests/Genbox.Sdk.Roles.Tests.csproj" />
+  <Folder Name="/Shared SDK/">
+    <File Path="Src/Core/Analyzers.targets" />
+    <File Path="Src/Core/BannedSymbols.txt" />
+    <File Path="Src/Core/BeforeSdkDefaults.props" />
+    <File Path="Src/Core/Defaults.props" />
+    <File Path="Src/Core/Genbox.Sdk.globalconfig" />
+    <File Path="Src/Core/Packaging.targets" />
+    <File Path="Src/Core/ProjectReferences.targets" />
+    <File Path="Src/Core/Sdk.targets" />
+    <File Path="Src/Core/StagePackages.targets" />
+    <File Path="Src/Genbox.Sdk.Role.props" />
+    <File Path="Src/Sdk.SharedFiles.props" />
+    <File Path="Src/Sdk.Package.props" />
+  </Folder>
+  <Project Path="Src/Genbox.Sdk.Library/Genbox.Sdk.Library.csproj" />
+  <Project Path="Src/Genbox.Sdk.SourceGenerator/Genbox.Sdk.SourceGenerator.csproj" />
+  <Project Path="Src/Genbox.Sdk.Console/Genbox.Sdk.Console.csproj" />
+  <Project Path="Src/Genbox.Sdk.Web/Genbox.Sdk.Web.csproj" />
+  <Project Path="Src/Genbox.Sdk.Test/Genbox.Sdk.Test.csproj" />
+  <Project Path="Src/Genbox.Sdk.Benchmark/Genbox.Sdk.Benchmark.csproj" />
+  <Project Path="Src/Genbox.Sdk.Example/Genbox.Sdk.Example.csproj" />
+  <Project Path="Src/Genbox.Sdk.Templates/Genbox.Sdk.Templates.csproj" />
+</Solution>

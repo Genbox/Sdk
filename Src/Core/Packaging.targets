@@ -1,0 +1,29 @@
+<Project>
+
+  <Import Project="StagePackages.targets" Condition="'$(_GenboxRecordAssets)' == 'true'" />
+
+  <!-- NuGet packaging shared by libraries, source generators and console tools. -->
+  <PropertyGroup>
+    <RepositoryType Condition="'$(RepositoryType)' == ''">Git</RepositoryType>
+    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)' == '' AND '$(PackageLicenseFile)' == ''">MIT</PackageLicenseExpression>
+    <PublishRepositoryUrl Condition="'$(PublishRepositoryUrl)' == ''">true</PublishRepositoryUrl>
+    <EmbedUntrackedSources Condition="'$(EmbedUntrackedSources)' == ''">true</EmbedUntrackedSources>
+
+    <PackageReadmeSource Condition="'$(PackageReadmeSource)' == '' AND Exists('$(_GenboxRoot)README.md')">$(_GenboxRoot)README.md</PackageReadmeSource>
+    <PackageReadmeFile Condition="'$(PackageReadmeFile)' == '' AND '$(PackageReadmeSource)' != ''">$([System.IO.Path]::GetFileName('$(PackageReadmeSource)'))</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PackageReadmeSource)' != ''">
+    <None Include="$(PackageReadmeSource)" Pack="true" PackagePath="$(PackageReadmeFile)" Visible="false" />
+  </ItemGroup>
+
+  <!-- PublishRepositoryUrl makes the package name the Git remote as its repository. The project URL is the same address. -->
+  <Target Name="SetPackageProjectUrl" BeforeTargets="GenerateNuspec" DependsOnTargets="InitializeSourceControlInformation" Condition="'$(PackageProjectUrl)' == ''">
+    <PropertyGroup>
+      <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+      <PackageProjectUrl Condition="'$(PackageProjectUrl)' == ''">$(PrivateRepositoryUrl)</PackageProjectUrl>
+      <PackageProjectUrl Condition="$(PackageProjectUrl.EndsWith('.git'))">$(PackageProjectUrl.Substring(0, $([MSBuild]::Subtract($(PackageProjectUrl.Length), 4))))</PackageProjectUrl>
+    </PropertyGroup>
+  </Target>
+
+</Project>

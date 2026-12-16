@@ -1,0 +1,18 @@
+<Project>
+
+  <Import Project="../Genbox.Sdk.Test/Sdk/Sdk.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="../Genbox.Sdk.Builder/Genbox.Sdk.Builder.csproj" />
+    <None Include="../Core/Packaging.targets;../Core/StagePackages.targets" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../Genbox.Sdk.Builder.Tests/TestSessions.cs" Link="TestSessions.cs" />
+    <Compile Include="../Genbox.Sdk.Builder.Tests/GitIsolation.cs" Link="GitIsolation.cs" />
+    <Compile Include="../Genbox.Sdk.Builder.Tests/TestRepository.cs" Link="TestRepository.cs" />
+    <Compile Include="../Genbox.Sdk.Roles.Tests/Evaluation.cs" Link="Evaluation.cs" />
+    <Compile Include="../Genbox.Sdk.Roles.Tests/SdkRepository.cs" Link="SdkRepository.cs" />
+    <Compile Include="../TestUtilities/TestDirectory.cs" Link="TestDirectory.cs" />
+  </ItemGroup>
+
+  <Import Project="../Genbox.Sdk.Test/Sdk/Sdk.targets" />
+
+</Project>

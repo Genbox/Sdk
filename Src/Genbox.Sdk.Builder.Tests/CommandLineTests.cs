@@ -1,0 +1,75 @@
+using Genbox.Sdk.Builder.Configuration;
+
+namespace Genbox.Sdk.Builder.Tests;
+
+public sealed class CommandLineTests
+{
+    [Fact]
+    public void ActionOptionsAndFlags()
+    {
+        CommandLine options = CommandLine.Parse(["--validate-release", "pack", "--configuration", "Debug", "--expected-version=1.2.3"]);
+
+        Assert.Equal(BuildCommand.Pack, options.Command);
+        Assert.Equal("Debug", options.Configuration);
+        Assert.Equal("1.2.3", options.ExpectedVersion);
+        Assert.True(options.ValidateRelease);
+    }
+
+    [Theory]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("../out")]
+    [InlineData(@"..\out")]
+    public void ConfigurationCannotRedirectCleanup(string configuration) => Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(["test", "--configuration", configuration]));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("unknown")]
+    [InlineData("--unknown")]
+    [InlineData("pack", "test")]
+    [InlineData("--binlog=false")]
+    [InlineData("--binlog", "--binlog")]
+    [InlineData("--configuration=C:")]
+    [InlineData("--property", "novalue")]
+    [InlineData("--property=configuration=Release")]
+    [InlineData("--property", "Version\n=1.2.3")]
+    [InlineData("--property", "A=1", "--property", "a=2")]
+    [InlineData("coverage")]
+    [InlineData("build", "--coverage")]
+    [InlineData("list", "--output", "out")]
+    [InlineData("update", "--apply", "--property", "Version=2")]
+    [InlineData("pack", "--apply")]
+    [InlineData("test", "--validate-release")]
+    [InlineData("build", "--expected-version", "1.0")]
+    [InlineData("pack", "--group", "live")]
+    public void InvalidArguments(params string[] args) => Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(args));
+
+    [Theory]
+    [InlineData("--output")]
+    [InlineData("--output", "--binlog")]
+    [InlineData("--output", "")]
+    [InlineData("--output=  ")]
+    public void MissingAndBlankOptionValuesAreRejected(params string[] args)
+    {
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(args));
+        Assert.Contains("--output needs a nonempty value", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RepeatedProperties()
+    {
+        CommandLine options = CommandLine.Parse(["--property", "A=1", "--property", "B=x=y", "--property=C="]);
+
+        Assert.Equal("1", options.Properties["a"]);
+        Assert.Equal("x=y", options.Properties["B"]);
+        Assert.Equal("", options.Properties["C"]);
+    }
+
+    [Fact]
+    public void UpdateDefaultsToPreview()
+    {
+        Assert.Equal(CommandMode.Run, CommandLine.Parse(["update"]).Mode);
+        Assert.Equal(CommandMode.Apply, CommandLine.Parse(["UPDATE", "--apply"]).Mode);
+        Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(["update", "--apply", "--help"]));
+    }
+}

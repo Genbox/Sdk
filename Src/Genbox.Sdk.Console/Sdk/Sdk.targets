@@ -1,0 +1,10 @@
+<Project>
+
+  <PropertyGroup Condition="'$(PackAsTool)' == 'true'">
+    <!-- Framework-dependent tools run through dotnet. -->
+    <UseAppHost Condition="'$(UseAppHost)' == '' AND '$(RuntimeIdentifier)' == ''">false</UseAppHost>
+  </PropertyGroup>
+
+  <Import Project="$(_GenboxCoreSdkDirectory)Sdk.targets" />
+
+</Project>

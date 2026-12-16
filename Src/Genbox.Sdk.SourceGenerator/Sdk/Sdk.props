@@ -1,0 +1,14 @@
+<Project>
+
+  <PropertyGroup>
+    <_GenboxRole>SourceGenerator</_GenboxRole>
+    <_GenboxRoleKind>Library</_GenboxRoleKind>
+    <IsRoslynComponent Condition="'$(IsRoslynComponent)' == ''">true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules Condition="'$(EnforceExtendedAnalyzerRules)' == ''">true</EnforceExtendedAnalyzerRules>
+    <DevelopmentDependency Condition="'$(DevelopmentDependency)' == ''">true</DevelopmentDependency>
+    <IncludeBuildOutput Condition="'$(IncludeBuildOutput)' == ''">false</IncludeBuildOutput>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Genbox.Sdk.Role.props'))" />
+
+</Project>

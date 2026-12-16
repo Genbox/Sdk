@@ -1,0 +1,35 @@
+<Solution>
+  <Folder Name="/Repository/">
+    <File Path="README.md" />
+    <!--#if (includeLicense) -->
+    <File Path="LICENSE.txt" />
+    <!--#endif -->
+  </Folder>
+  <!--#if (workflows) -->
+  <Folder Name="/GitHub/">
+    <File Path=".github/workflows/ci.yml" />
+    <!--#if (packaged) -->
+    <File Path=".github/workflows/nuget-publish.yml" />
+    <!--#endif -->
+  </Folder>
+  <!--#endif -->
+  <Folder Name="/Configuration/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Build.cs" />
+    <File Path="GenboxRawProjectName.sln.DotSettings" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+  </Folder>
+  <Project Path="Src/GenboxRawProjectName/GenboxRawProjectName.csproj" />
+  <!--#if (benchmarks) -->
+  <Project Path="Src/GenboxRawProjectName.Benchmarks/GenboxRawProjectName.Benchmarks.csproj" />
+  <!--#endif -->
+  <!--#if (examples) -->
+  <Project Path="Src/GenboxRawProjectName.Examples/GenboxRawProjectName.Examples.csproj" />
+  <!--#endif -->
+  <!--#if (tests) -->
+  <Project Path="Src/GenboxRawProjectName.Tests/GenboxRawProjectName.Tests.csproj" />
+  <!--#endif -->
+</Solution>

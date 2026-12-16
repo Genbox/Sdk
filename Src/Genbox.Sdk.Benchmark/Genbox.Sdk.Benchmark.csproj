@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="../Sdk.Role.Package.props" />
+
+  <PropertyGroup>
+    <Description>BenchmarkDotNet build conventions for Genbox projects.</Description>
+  </PropertyGroup>
+
+</Project>

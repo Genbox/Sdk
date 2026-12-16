@@ -1,0 +1,11 @@
+<Project>
+
+  <PropertyGroup>
+    <_GenboxRole>Test</_GenboxRole>
+    <_GenboxRoleKind>Support</_GenboxRoleKind>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Genbox.Sdk.Role.props'))" />
+
+</Project>

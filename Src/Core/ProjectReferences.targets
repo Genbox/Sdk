@@ -1,0 +1,18 @@
+<Project>
+
+  <PropertyGroup Condition="'$(IncludeBaseProject)' == 'true' AND '$(_GenboxRoleKind)' == 'Support'">
+    <_GenboxBaseName Condition="$(MSBuildProjectName.Contains('.'))">$([System.IO.Path]::GetFileNameWithoutExtension('$(MSBuildProjectName)'))</_GenboxBaseName>
+    <_GenboxBaseProjectPath Condition="'$(_GenboxBaseName)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '..', '$(_GenboxBaseName)', '$(_GenboxBaseName).csproj'))</_GenboxBaseProjectPath>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(_GenboxBaseProjectPath)')">
+    <ProjectReference Include="$(_GenboxBaseProjectPath)" Exclude="@(ProjectReference->'%(FullPath)')" />
+  </ItemGroup>
+
+  <!-- Tests and examples use the assembly name. BenchmarkDotNet looks up the project by its original file name. -->
+  <ItemGroup Condition="'$(IncludeInternalsVisibleTo)' == 'true' AND '$(_GenboxRoleKind)' != 'Support'">
+    <InternalsVisibleTo Include="$(AssemblyName).Tests;$(MSBuildProjectName).Benchmarks" Exclude="@(InternalsVisibleTo)" />
+    <InternalsVisibleTo Include="$(AssemblyName).Examples" Exclude="@(InternalsVisibleTo)" Condition="'$(_GenboxRoleKind)' == 'Application'" />
+  </ItemGroup>
+
+</Project>

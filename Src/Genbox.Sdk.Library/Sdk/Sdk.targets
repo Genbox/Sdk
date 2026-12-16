@@ -1,0 +1,47 @@
+<Project>
+
+  <!-- Declare this item before the shared SDK collects package references. MSBuild evaluates properties first. -->
+  <ItemGroup Condition="'$(_GenboxApiEnabled)' == 'true'">
+    <SdkPackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(DesignTimeBuild)' == 'true'">
+    <!--The version is unavailable during editor analysis.-->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+  <!-- Documentation is a compiler check, independent of the public API analyzer. -->
+  <Target Name="ConfigurePublicApi" BeforeTargets="CoreCompile" DependsOnTargets="$(_GenboxVersionTarget)" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_GenboxVersionMajor>$(MinVerMajor)</_GenboxVersionMajor>
+      <_GenboxVersionMajor Condition="'$(_GenboxVersionMajor)' == '' AND '$(Version)' != ''">$(Version.Split('.')[0])</_GenboxVersionMajor>
+      <_GenboxVersionMajor Condition="'$(_GenboxVersionMajor)' == ''">0</_GenboxVersionMajor>
+      <_GenboxRequireDocs Condition="'$(IsPackable)' == 'true' AND '$(_GenboxVersionMajor)' &gt;= '1'">true</_GenboxRequireDocs>
+      <WarningsAsErrors Condition="'$(_GenboxRequireDocs)' == 'true'">$(WarningsAsErrors);CS1591;CS1573</WarningsAsErrors>
+      <NoWarn Condition="'$(_GenboxRequireDocs)' != 'true'">$(NoWarn);CS1591;CS1573</NoWarn>
+      <_TrackPublicApi>false</_TrackPublicApi>
+      <_TrackPublicApi Condition="'$(_GenboxRequireDocs)' == 'true' AND '$(_GenboxApiEnabled)' == 'true'">true</_TrackPublicApi>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_TrackPublicApi)' != 'true'">
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'Microsoft.CodeAnalysis.PublicApiAnalyzers' OR '%(Analyzer.Filename)' == 'Microsoft.CodeAnalysis.PublicApiAnalyzers.CodeFixes'" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(_TrackPublicApi)' == 'true'">
+      <_PublicApiShipped Include="@(AdditionalFiles)" Condition="'%(AdditionalFiles.Filename)%(AdditionalFiles.Extension)' == 'PublicAPI.Shipped.txt'" />
+      <_PublicApiUnshipped Include="@(AdditionalFiles)" Condition="'%(AdditionalFiles.Filename)%(AdditionalFiles.Extension)' == 'PublicAPI.Unshipped.txt'" />
+    </ItemGroup>
+    <Error Condition="'$(_TrackPublicApi)' == 'true' AND ('@(_PublicApiShipped)' == '' OR '@(_PublicApiUnshipped)' == '')" Text="Version $(Version) requires public API tracking. Create PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt next to the project, each with the line '#nullable enable'. Then run 'dotnet format analyzers $(MSBuildProjectFile) --diagnostics RS0016 --include-generated' in that directory to record the API." />
+  </Target>
+
+  <ItemGroup Condition="'$(IncludeAnalyzers)' == 'true'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Genbox.Sdk.Library.globalconfig" />
+  </ItemGroup>
+
+  <Import Project="$(_GenboxCoreSdkDirectory)Sdk.targets" />
+
+  <!-- Read these settings after local targets have loaded. -->
+  <PropertyGroup>
+    <_GenboxVersionTarget Condition="'$(IncludeMinVer)' == 'true'">MinVer</_GenboxVersionTarget>
+    <_GenboxApiEnabled Condition="'$(IncludeAnalyzers)' == 'true' AND '$(EnablePublicApiTracking)' == 'true' AND '$(IsPackable)' == 'true'">true</_GenboxApiEnabled>
+  </PropertyGroup>
+
+</Project>

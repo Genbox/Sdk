@@ -1,0 +1,14 @@
+<Project Sdk="Genbox.Sdk.Library">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!--#if (packaged) -->
+    <!-- A release requires a description and tags. -->
+    <Description></Description>
+    <PackageTags></PackageTags>
+    <!--#else -->
+    <IsPackable>false</IsPackable>
+    <!--#endif -->
+  </PropertyGroup>
+
+</Project>

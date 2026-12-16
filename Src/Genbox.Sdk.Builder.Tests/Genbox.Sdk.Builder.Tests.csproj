@@ -1,0 +1,16 @@
+<Project>
+
+  <Import Project="../Genbox.Sdk.Test/Sdk/Sdk.props" />
+
+  <PropertyGroup>
+    <!-- Build.cs is a file-based app, which turns off reflection-based JSON. The tests run Builder under the same setting. -->
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../TestUtilities/TestDirectory.cs" Link="TestDirectory.cs" />
+  </ItemGroup>
+
+  <Import Project="../Genbox.Sdk.Test/Sdk/Sdk.targets" />
+
+</Project>

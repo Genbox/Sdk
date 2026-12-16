@@ -1,0 +1,23 @@
+<Project TreatAsLocalProperty="CustomAfterDirectoryBuildProps">
+
+  <PropertyGroup Label="SDK selection">
+    <_GenboxCoreSdkDirectory>$(MSBuildThisFileDirectory)Core/</_GenboxCoreSdkDirectory>
+    <OutputType Condition="'$(_GenboxRoleKind)' == 'Library'">Library</OutputType>
+    <OutputType Condition="'$(_GenboxRoleKind)' == 'Support' OR '$(_GenboxRole)' == 'Console'">Exe</OutputType>
+    <SdkRole>$(_GenboxRole)</SdkRole>
+    <_GenboxDotNetSdk Condition="'$(_GenboxDotNetSdk)' == ''">Microsoft.NET.Sdk</_GenboxDotNetSdk>
+    <!-- Append our import even when the command line supplies a custom props file. -->
+    <CustomAfterDirectoryBuildProps>$(CustomAfterDirectoryBuildProps);$(_GenboxCoreSdkDirectory)BeforeSdkDefaults.props</CustomAfterDirectoryBuildProps>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Repository paths">
+    <RepositoryRoot Condition="'$(RepositoryRoot)' == ''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'global.json'))</RepositoryRoot>
+    <!-- Normalize relative and empty paths against the project directory even when RepositoryRoot is immutable. -->
+    <_GenboxRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(RepositoryRoot)'))</_GenboxRoot>
+    <RepositoryRoot>$(_GenboxRoot)</RepositoryRoot>
+  </PropertyGroup>
+
+  <Import Project="$(_GenboxCoreSdkDirectory)Defaults.props" />
+  <Import Project="Sdk.props" Sdk="$(_GenboxDotNetSdk)" />
+
+</Project>

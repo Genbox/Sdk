@@ -1,0 +1,10 @@
+<Project>
+
+  <PropertyGroup>
+    <_GenboxRole>Example</_GenboxRole>
+    <_GenboxRoleKind>Support</_GenboxRoleKind>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Genbox.Sdk.Role.props'))" />
+
+</Project>

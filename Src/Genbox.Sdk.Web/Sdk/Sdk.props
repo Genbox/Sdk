@@ -1,0 +1,11 @@
+<Project>
+
+  <PropertyGroup>
+    <_GenboxRole>Web</_GenboxRole>
+    <_GenboxRoleKind>Application</_GenboxRoleKind>
+    <_GenboxDotNetSdk>Microsoft.NET.Sdk.Web</_GenboxDotNetSdk>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Genbox.Sdk.Role.props'))" />
+
+</Project>
