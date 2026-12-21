@@ -52,7 +52,7 @@ Every template also takes these options:
 
 The template package version determines all SDK pins. Install the matching template package to change versions. The `global.json` pins every role, so you can add projects without changing it.
 
-Creation restores the solution and writes its NuGet lock files. To try a local build of the SDK, pass its package directory as `--sdk-source`. [A build that is not released](https://github.com/Genbox/Sdk/blob/main/Docs/Repository-Updates.md#a-build-that-is-not-released)
+Creation restores the solution and writes its NuGet lock files. To try a local build of the SDK, install the template package of that build and pass its package directory as `--sdk-source`. [A build that is not released](https://github.com/Genbox/Sdk/blob/main/Docs/Repository-Updates.md#a-build-that-is-not-released)
 
 ## Source generators
 
@@ -82,7 +82,7 @@ git init
 dotnet Build.cs -- test --configuration Debug
 ```
 
-Set `Description` and `PackageTags` before the first release. Release checks reject placeholders. Update `Packages` on the corresponding `Solution` in `Build.cs` whenever you rename or add packages. Each declaration selects the checks for that package. Override `Authors`, `Copyright`, or `RepositoryUrl` in `Src/Directory.Build.props` when the SDK defaults do not fit.
+Set `Description` and `PackageTags` before the first release. Release checks reject placeholders. Update the packages passed to the corresponding `Solution` in `Build.cs` whenever you rename or add packages. Each declaration selects the checks for that package. Override `Authors`, `Copyright`, `RepositoryUrl`, or the MIT `PackageLicenseExpression` in `Src/Directory.Build.props` when the SDK defaults do not fit.
 
 When updating shared workflows, keep the full commit SHA and version comment together. Check the workflow inputs against that revision and update Builder at the same time if the shared commands changed.
 

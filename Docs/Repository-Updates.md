@@ -23,7 +23,7 @@ dotnet Build.cs -- update --apply
 dotnet restore --force-evaluate
 ```
 
-The first `update` lists the files it would change and writes nothing.
+The first `update` lists the files it would change and writes nothing. If the root has several solutions, restore each one by name, for example `dotnet restore MyLibrary.slnx --force-evaluate`.
 
 Before writing any file, `update --apply` checks Git status for every path it would change. Staged and unstaged edits, deletions, untracked files and ignored files at those paths stop the update. Commit, stash or move the listed changes first. Other edits can stay in the checkout, including a `global.json` that already matches the release byte for byte. Every replaced file is committed, so Git can undo a failed update. After a successful update, the next preview should report that everything is current.
 
@@ -84,7 +84,7 @@ Before changing the build, save the current test results and Release packages fo
 
 1. Copy `nuget.config` from a generated starter, so every package comes from nuget.org. Copy the starter’s entire `global.json` to select the SDKs and Microsoft Testing Platform. Migrate tests to xUnit v3, remove VSTest dependencies and let the Test role supply the runner. Change each project's `Sdk` attribute to its role and remove the copied imports the SDK replaces. Keep explicit project references and package metadata. Console, Web, Test, Example and Benchmark can omit a single `net10.0` target. Keep other framework declarations.
 2. Rename project files and folders to the short name, or keep `Genbox.` names: the SDK does not add the prefix twice. Remove `AssemblyName`, `RootNamespace`, and `PackageId` settings that only added the prefix.
-3. Copy `Build.cs` from the same starter, add one `Solution` action per `.slnx` file and add test, benchmark and module actions as needed. List the expected `Packages` on each solution that produces NuGet packages.
+3. Copy `Build.cs` from the same starter, add one `Solution` action per `.slnx` file and add test, benchmark and module actions as needed. Pass the expected packages after the path of each solution that produces NuGet packages.
 4. Copy custom rules from the root `.editorconfig`, `.gitignore`, and `.gitattributes` into the corresponding files in each affected directory. Follow the [Git LFS checks](#git-lfs) for any LFS files. Leave the originals clean in Git. Run `dotnet Build.cs -- update` to preview, then `dotnet Build.cs -- update --apply` to replace the root files. Review the rules before running `git add --renormalize .` and inspect the staged changes with `git diff --cached --stat`.
 5. Keep repository package versions on the `PackageReference` items, or in a root `Directory.Packages.props` that turns on central package management. Remove redundant entries for packages the SDK manages and settings that duplicate SDK defaults.
 6. For shared CI, call the workflows and actions in Genbox/.github from the repository's own workflows, as a generated starter does. See [the shared workflows](https://github.com/Genbox/.github/blob/main/.github/workflows/README.md). Keep the repository's triggers, permissions, and the file name of its trusted publishing workflow.
@@ -134,14 +134,15 @@ With `-Repository`, the script edits the `nuget.config` and `global.json` of tha
 
 The script leaves restore to the next build. When a repository has several solutions, select one in Builder, for example `dotnet Build.cs -- build --name MyLibrary`.
 
-For a new repository, pass the directory as the feed:
+A new repository takes its SDK pins from the installed template package, so install the packed templates first. Then pass the directory as the feed:
 
 ```powershell
 ./Scripts/Pack-Local.ps1
+dotnet new install (Get-ChildItem ./artifacts/packages/Genbox.Sdk.Templates.*-local.*.nupkg | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
 dotnet new genbox-library -n MyLibrary --sdk-source (Resolve-Path ./artifacts/packages).Path
 ```
 
-The generated `nuget.config` names the `--sdk-source` feed `genbox` and maps the SDK packages to it. Remove that source and its mapping before committing it.
+The generated `nuget.config` names the `--sdk-source` feed `genbox` and maps the SDK packages to it. Before committing, remove that source and its mapping, and set the SDK versions in `global.json` to a published release. Run `dotnet new install Genbox.Sdk.Templates` to return to the released templates.
 
 To pack a local feed without the tests, run `dotnet pack Genbox.Sdk.slnx -c Release -o artifacts/packages`. Install the template package from that folder with `dotnet new install ./artifacts/packages/<package file>`.
 
