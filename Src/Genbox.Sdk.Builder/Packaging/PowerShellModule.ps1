@@ -63,10 +63,7 @@ if ($Import) {
     return
 }
 
-$resourceGet = Get-Module -ListAvailable -Name Microsoft.PowerShell.PSResourceGet | Sort-Object Version -Descending | Select-Object -First 1
-if (!$resourceGet -or $resourceGet.Version -lt [version]'1.1.0') {
-    throw "Packing a PowerShell module needs Microsoft.PowerShell.PSResourceGet 1.1 or later for Compress-PSResource. Found: $(if ($resourceGet) { $resourceGet.Version } else { 'none' })."
-}
+# Version 1.1 added Compress-PSResource.
 Import-Module -Name Microsoft.PowerShell.PSResourceGet -MinimumVersion 1.1.0
 
 # Update-PSModuleManifest would rewrite the file, and it fails on some valid manifests. Reading the result back catches a manifest that the edit missed.
