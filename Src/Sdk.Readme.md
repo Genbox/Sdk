@@ -12,7 +12,7 @@ Each project selects one role SDK. Each role package carries the shared settings
 | `Genbox.Sdk.Benchmark`       | BenchmarkDotNet                                                                                        |
 | `Genbox.Sdk.Example`         | Executable examples excluded from coverage and packing                                                 |
 
-The managed `global.json` pins the seven roles and `Genbox.Sdk.Build` to the same version. It also selects the .NET SDK and Microsoft Testing Platform. Copy this file from a starter for the desired release. `dotnet Build.cs -- update --apply` replaces the entire file.
+The managed `global.json` pins the seven roles and `Genbox.Sdk.Build` to the same version. It also selects the .NET SDK and Microsoft Testing Platform. Copy this file from a starter for the desired release. See [updates](https://github.com/Genbox/Sdk/blob/main/Docs/Repository-Updates.md#update-to-a-newer-release).
 
 Select the role in the project file. Libraries specify their target framework. Console, Web, Test, Example and Benchmark default to `net10.0` and accept explicit single or multiple targets.
 

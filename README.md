@@ -51,6 +51,6 @@ dotnet Build.cs -- test --group integration
 
 `Update-PublicApi.ps1` regenerates the public API files of another repository. [Public API baselines](Docs/Project-Configuration.md#public-api-and-package-compatibility)
 
-Builder and the templates use the root `global.json`. `Genbox.Sdk.Builder.Tests` checks that its `msbuild-sdks` versions match `GenboxSdkVersion`. `Scripts/Pack-Local.ps1` writes prerelease pins under `artifacts/pins/`. To override a version manually, supply `-p:GenboxSdkPins` with the absolute path to the matching JSON file for both build and pack.
+Builder and the templates embed the root `global.json`. `Genbox.Sdk.Builder.Tests` checks that its `msbuild-sdks` versions match `GenboxSdkVersion`. To override a version manually, supply `-p:GenboxSdkPins` with the absolute path to the matching JSON file for both build and pack.
 
 `Src/Sdk.Package.props` holds the one version of the SDKs, Builder, and the templates. To release, set `GenboxSdkVersion`, update the eight `msbuild-sdks` values in the root `global.json` to match, merge, and push a matching `x.y.z` tag without a `v` prefix, for example `0.1.2`. The [release workflow](.github/workflows/sdk-release.yml) runs CI, publishes the tested packages to NuGet.org with trusted publishing, and creates the GitHub release. A tag with a prerelease label, such as `0.2.0-beta.1`, creates a prerelease.

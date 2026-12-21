@@ -50,7 +50,7 @@ Every template also takes these options:
 | `--sdk-source` | A feed URL or an absolute folder with a local build of the SDK packages, instead of nuget.org |
 | `--no-restore` | Creates the files without restoring. Run `dotnet restore` in the repository later             |
 
-The template package version determines all SDK pins. Install the matching template package to change versions. Every starter copies the same packaged `global.json` byte for byte. It pins `Genbox.Sdk.Build` and all seven role SDKs, so you can add projects without changing SDK pins. `dotnet Build.cs -- update --apply` replaces this file byte for byte, including the .NET SDK settings and test runner.
+The template package version determines all SDK pins. Install the matching template package to change versions. The `global.json` pins every role, so you can add projects without changing it.
 
 Creation restores the solution and writes its NuGet lock files. To try a local build of the SDK, pass its package directory as `--sdk-source`. [A build that is not released](https://github.com/Genbox/Sdk/blob/main/Docs/Repository-Updates.md#a-build-that-is-not-released)
 
