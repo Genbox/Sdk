@@ -100,10 +100,11 @@ public sealed class ReportTests
     [Fact]
     public void ModuleReportMarksPrereleasesAsUnpublishable()
     {
-        PowerShellModuleReport modules = new PowerShellModuleReport();
-        modules.Add(new PowerShellModuleResult("My.Module", "1.2.3", null, 3, 100, ["manifest", "import"]));
-        modules.Add(new PowerShellModuleResult("My|Module", "1.2.4-alpha1", "alpha1", 1, 50, ["manifest"]));
-        string report = modules.Render();
+        string report = PowerShellModuleResult.Render(
+        [
+            new PowerShellModuleResult("My.Module", "1.2.3", null, 3, 100, ["manifest", "import"]),
+            new PowerShellModuleResult("My|Module", "1.2.4-alpha1", "alpha1", 1, 50, ["manifest"])
+        ]);
 
         Assert.StartsWith("## PowerShell modules", report, StringComparison.Ordinal);
         Assert.Contains("| My.Module | 1.2.3 | — | 3 | 100 | manifest, import | Yes |", report, StringComparison.Ordinal);

@@ -34,11 +34,7 @@ internal sealed class PowerShellModuleService(BuildSession run)
         string script = Path.Combine(work, Script);
         File.WriteAllBytes(script, Resource(Script));
 
-        PowerShellModuleReport report = new PowerShellModuleReport();
-        foreach (ModulePlan action in run.Plan.Modules)
-            report.Add(PackModule(action, staging, work, script, packages));
-
-        run.Summary.AddReport(report.Render());
+        run.Summary.AddReport(PowerShellModuleResult.Render(run.Plan.Modules.Select(action => PackModule(action, staging, work, script, packages))));
     }
 
     private PowerShellModuleResult PackModule(ModulePlan action, string staging, string work, string script, IReadOnlyList<PackageMetadata> packages)

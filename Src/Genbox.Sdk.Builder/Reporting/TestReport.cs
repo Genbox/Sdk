@@ -11,7 +11,7 @@ internal sealed class TestReport
 {
     private const int MaxFailures = 50;
     private readonly List<TestFailure> _failures = [];
-    private readonly List<string> _rows = [];
+    private readonly List<string[]> _rows = [];
     private int _failureCount;
     private bool _valid = true;
 
@@ -86,7 +86,7 @@ internal sealed class TestReport
         }
     }
 
-    private void AddMissingRow(string label, string reason) => _rows.Add($"| {Markdown.Cell(label)} | {Markdown.Cell(reason)} | — | — | — | — | — |");
+    private void AddMissingRow(string label, string reason) => _rows.Add([label, reason, "—", "—", "—", "—", "—"]);
 
     internal void Add(XElement root, string label)
     {
@@ -108,18 +108,12 @@ internal sealed class TestReport
 
         string outcome = summary?.Attribute("outcome")?.Value ?? "Unknown";
         string duration = Duration(root.Element(ns + "Times"));
-        _rows.Add($"| {Markdown.Cell(label)} | {Markdown.Cell(outcome)} | {duration} | {Count("total")} | {Count("passed")} | {Count("failed")} | {Count("notExecuted")} |");
+        _rows.Add([label, outcome, duration, Count("total"), Count("passed"), Count("failed"), Count("notExecuted")]);
     }
 
     internal string Render()
     {
-        List<string> lines =
-        [
-            "## Tests", "",
-            "| Test run | Result | Duration | Total | Passed | Failed | Skipped |",
-            "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
-            .. _rows
-        ];
+        List<string> lines = [Markdown.Table("## Tests", ["Test run", "Result", "Duration:", "Total:", "Passed:", "Failed:", "Skipped:"], _rows)];
 
         if (_failureCount > 0)
         {

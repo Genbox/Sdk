@@ -5,20 +5,14 @@ namespace Genbox.Sdk.Builder.Reporting;
 
 internal sealed class PackageReport
 {
-    private readonly List<string> _lines =
-    [
-        "## NuGet packages",
-        "",
-        "| Package | Version | Targets | Package bytes | Symbol bytes | Validation rules |",
-        "| --- | --- | --- | ---: | ---: | --- |"
-    ];
+    private readonly List<string[]> _rows = [];
 
     // The rules are those release validation ran, or none outside release validation.
-    public void Add(PackageMetadata metadata, long packageBytes, long? symbolBytes, string? validation)
-    {
-        string symbolSize = symbolBytes?.ToString(CultureInfo.InvariantCulture) ?? "—";
-        _lines.Add(string.Create(CultureInfo.InvariantCulture, $"| {Markdown.Cell(metadata.Id)} | {Markdown.Cell(metadata.Version.ToFullString())} | {Markdown.Cell(metadata.Targets)} | {packageBytes} | {symbolSize} | {Markdown.Cell(validation ?? "—")} |"));
-    }
+    public void Add(PackageMetadata metadata, long packageBytes, long? symbolBytes, string? validation) => _rows.Add(
+    [
+        metadata.Id, metadata.Version.ToFullString(), metadata.Targets, packageBytes.ToString(CultureInfo.InvariantCulture),
+        symbolBytes?.ToString(CultureInfo.InvariantCulture) ?? "—", validation ?? "—"
+    ]);
 
-    public string Render() => string.Join('\n', _lines);
+    public string Render() => Markdown.Table("## NuGet packages", ["Package", "Version", "Targets", "Package bytes:", "Symbol bytes:", "Validation rules"], _rows);
 }
