@@ -35,6 +35,25 @@ public sealed class PackOutputsTests : IDisposable
     }
 
     [Fact]
+    public void FailedReplacementRestoresBothPreviousOutputs()
+    {
+        SeedOutputs();
+        using BuildSession session = _directory.Session(Both, "pack", "--output", "out");
+
+        using (PackOutputs outputs = new PackOutputs(session))
+        {
+            // The packages are replaced before the missing module directory fails the commit.
+            _directory.Write(Path.Combine(outputs.Packages, "new.nupkg"));
+            Assert.Throws<DirectoryNotFoundException>(outputs.Commit);
+        }
+
+        Assert.Equal("previous", File.ReadAllText(Path.Combine(session.Packages, "lib.nupkg")));
+        Assert.Equal("previous", File.ReadAllText(Path.Combine(session.PowerShellModules, "shell.nupkg")));
+        Assert.False(File.Exists(Path.Combine(session.Packages, "new.nupkg")));
+        Assert.Empty(Directory.GetDirectories(session.Output, ".pack"));
+    }
+
+    [Fact]
     public void PackWorkStaysOutOfBothFeedsAndIsRemovedTogether()
     {
         using BuildSession session = _directory.Session(Both, "pack", "--output", "out");

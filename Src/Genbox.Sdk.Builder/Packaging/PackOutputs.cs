@@ -8,6 +8,7 @@ internal sealed class PackOutputs(BuildSession run) : IDisposable
 {
     private const string Marker = ".genbox-pack";
     private readonly string _root = BuildFiles.RecreateOwned(run.Output, ".pack");
+    private bool _keep;
 
     public string Packages => Path.Combine(_root, Path.GetFileName(run.Packages));
     public string Modules => Path.Combine(_root, Path.GetFileName(run.PowerShellModules));
@@ -16,6 +17,9 @@ internal sealed class PackOutputs(BuildSession run) : IDisposable
 
     public void Dispose()
     {
+        if (_keep)
+            return;
+
         try
         {
             BuildFiles.DeleteOwned(_root, run.Output);
@@ -42,16 +46,47 @@ internal sealed class PackOutputs(BuildSession run) : IDisposable
                 throw new InvalidOperationException($"Builder does not own {output.Destination}. Move it aside or choose another --output directory.");
         }
 
-        foreach ((string Destination, string Staged, bool Selected) output in outputs)
+        Stack<(string From, string To)> moves = [];
+
+        try
         {
-            if (IsManaged(output.Destination))
-                Directory.Move(output.Destination, output.Staged + ".previous");
+            foreach ((string Destination, string Staged, bool Selected) output in outputs)
+            {
+                if (IsManaged(output.Destination))
+                    Move(output.Destination, output.Staged + ".previous");
 
-            if (!output.Selected)
-                continue;
+                if (!output.Selected)
+                    continue;
 
-            File.WriteAllText(Path.Combine(output.Staged, Marker), Path.GetFileName(output.Destination));
-            Directory.Move(output.Staged, output.Destination);
+                File.WriteAllText(Path.Combine(output.Staged, Marker), Path.GetFileName(output.Destination));
+                Move(output.Staged, output.Destination);
+            }
+        }
+        catch (Exception error)
+        {
+            Restore(moves, error);
+            throw;
+        }
+
+        void Move(string from, string to)
+        {
+            Directory.Move(from, to);
+            moves.Push((from, to));
+        }
+    }
+
+    private void Restore(Stack<(string From, string To)> moves, Exception cause)
+    {
+        try
+        {
+            foreach ((string from, string to) in moves)
+                Directory.Move(to, from);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The work directory now holds the only copy of the previous output.
+            _keep = true;
+            throw new InvalidOperationException($"{cause.Message} Restoring the previous output failed too: {error.Message} Recover it from {_root} before the next pack, which clears that directory.", cause);
         }
     }
 
