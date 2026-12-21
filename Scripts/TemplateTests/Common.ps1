@@ -3,6 +3,17 @@ function Invoke-Builder {
     return Invoke-DotNet $Repository (@('Build.cs', '--') + $Arguments) -ExpectFailure:$ExpectFailure
 }
 
+# Runs Builder as on a developer machine, also when CI runs these tests.
+function Invoke-LocalBuilder {
+    param([string]$Repository, [string[]]$Arguments, [switch]$ExpectFailure)
+    $ci = $env:GITHUB_ACTIONS, $env:CI
+    try {
+        $env:GITHUB_ACTIONS = $env:CI = $null
+        return Invoke-Builder $Repository $Arguments -ExpectFailure:$ExpectFailure
+    }
+    finally { $env:GITHUB_ACTIONS, $env:CI = $ci }
+}
+
 function Assert-That {
     param([bool]$Condition, [string]$Message)
     if (!$Condition) { throw "Assertion failed: $Message" }

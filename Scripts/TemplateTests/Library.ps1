@@ -83,13 +83,8 @@ function Test-Library {
     Invoke-DotNet $library @('restore', $liveProject) | Out-Null
     Save-Commit $library 'Add the opt-in provider tests and package metadata'
     # Exercise the local path on CI too.
-    $ci = $env:GITHUB_ACTIONS, $env:CI
-    try {
-        $env:GITHUB_ACTIONS = $env:CI = $null
-        $validation = Invoke-Builder $library @('test', '--configuration', 'Debug')
-        $localBuild = Invoke-Builder $library @('build', '--configuration', 'Debug', '--binlog', '--output', 'artifacts/diagnostic')
-    }
-    finally { $env:GITHUB_ACTIONS, $env:CI = $ci }
+    $validation = Invoke-LocalBuilder $library @('test', '--configuration', 'Debug')
+    $localBuild = Invoke-LocalBuilder $library @('build', '--configuration', 'Debug', '--binlog', '--output', 'artifacts/diagnostic')
     Assert-TestResult $validation 'Greeter.Tests' 1
     Assert-That ($localBuild -match 'dotnet build .*Greeter\.slnx' -and $localBuild -notmatch 'dotnet build .*\.csproj') 'The build command compiles only the solution.'
     Assert-That (($validation + $localBuild) -notmatch 'dotnet restore |dotnet build .*--no-restore') 'Each build restores in the same dotnet invocation.'
@@ -196,12 +191,7 @@ function Test-BenchmarkAnalyzers {
 function Test-ReleaseChecks {
     param([string]$library)
     # Builder skips the check in a CI environment, where the checkout of a tag has no remote branches.
-    $ci = $env:GITHUB_ACTIONS, $env:CI
-    try {
-        $env:GITHUB_ACTIONS = $env:CI = $null
-        $release = Invoke-Builder $library @('pack', '--configuration', 'Release', '--validate-release') -ExpectFailure
-    }
-    finally { $env:GITHUB_ACTIONS, $env:CI = $ci }
+    $release = Invoke-LocalBuilder $library @('pack', '--configuration', 'Release', '--validate-release') -ExpectFailure
     Assert-That ($release -match 'Push the commit first\.') 'A release of a commit that is on no remote branch fails before the build.'
     $release = Invoke-Builder $library @('pack', '--configuration', 'Release', '--validate-release', '--continuous-integration', '--property', 'PackageDescription=TODO', '--output', 'artifacts/release') -ExpectFailure
     Assert-That ($release -match 'replace the placeholder package description\.') "Builder rejects the placeholder description in the package manifest. Output:`n$release"
