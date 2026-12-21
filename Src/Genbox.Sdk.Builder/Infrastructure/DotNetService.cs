@@ -79,24 +79,14 @@ internal sealed class DotNetService(BuildSession run, Action<IReadOnlyList<strin
             Build(project, framework);
 
         string[] options = _built.Contains(request) ? ["--no-build", "--no-restore"] : [];
-        Dictionary<string, string> properties = QueryProperties(
-            ["publish", project, .. options, .. BuildOptions(framework), "--output", output, .. BinaryLog(project, "publish")],
-            ["TargetFileName", "PackageId"]);
 
+        // MSBuild returns JSON only for two or more properties.
+        string json = _capture(["publish", project, .. options, .. BuildOptions(framework), "--output", output, .. BinaryLog(project, "publish"), "-getProperty:TargetFileName,PackageId"]);
         _built.Add(request);
-        return (properties["TargetFileName"], properties["PackageId"]);
-    }
 
-    private Dictionary<string, string> QueryProperties(List<string> arguments, IReadOnlyList<string> names)
-    {
-        if (names.Count < 2)
-            throw new ArgumentException("MSBuild returns JSON for two or more properties.", nameof(names));
-
-        arguments.Add("-getProperty:" + string.Join(',', names));
-        string json = _capture(arguments);
         using JsonDocument document = JsonDocument.Parse(json);
-        JsonElement values = document.RootElement.GetProperty("Properties");
-        return names.ToDictionary(name => name, name => values.GetProperty(name).GetString() ?? "", StringComparer.Ordinal);
+        JsonElement properties = document.RootElement.GetProperty("Properties");
+        return (properties.GetProperty("TargetFileName").GetString() ?? "", properties.GetProperty("PackageId").GetString() ?? "");
     }
 
     internal static string Property(string name, string value)
