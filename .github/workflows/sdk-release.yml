@@ -55,5 +55,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME --title "Genbox.Sdk $env:GITHUB_REF_NAME" --generate-notes --verify-tag --repo $env:GITHUB_REPOSITORY
+          # A rerun after a later failure finds the release in place.
+          gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { Write-Host "$env:GITHUB_REF_NAME is already released."; exit 0 }
+          $prerelease = @(if ($env:GITHUB_REF_NAME.Contains('-')) { '--prerelease' })
+          gh release create $env:GITHUB_REF_NAME @prerelease --title "Genbox.Sdk $env:GITHUB_REF_NAME" --generate-notes --verify-tag --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { throw 'Creating the release failed.' }
