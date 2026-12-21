@@ -1,7 +1,7 @@
 # Load the test dependency from the same isolated NuGet cache as the template build.
 function Initialize-WorkflowTests {
     $project = Join-Path $work 'WorkflowTests.csproj'
-    $version = '16.3.0'
+    $version = '16.3.0' # YamlDotNet
     @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>

@@ -47,7 +47,7 @@ dotnet Build.cs -- test --group integration
 
 `Pack-Local.ps1` creates a unique local prerelease and can point another repository at it. Builder restores the selected solution on its next build. [Testing a local build](Docs/Repository-Updates.md#a-build-that-is-not-released)
 
-`Update-Versions.ps1` sets the NuGet packages in the SDK targets, Builder's package references, and the GitHub actions in every workflow to their latest stable release, and refreshes the lock files. `-WhatIf` lists the updates without changing a file. Run the two commands above it afterwards, since a new major version can need changes in the SDK.
+`Update-Versions.ps1` sets the NuGet packages in the SDK targets, Builder's package references, the YamlDotNet version of the template tests, and the GitHub actions in every workflow to their latest stable release, and refreshes the lock files. `-WhatIf` lists the updates without changing a file. Run the two commands above it afterwards, since a new major version can need changes in the SDK.
 
 `Update-PublicApi.ps1` regenerates the public API files of another repository. [Public API baselines](Docs/Project-Configuration.md#public-api-and-package-compatibility)
 

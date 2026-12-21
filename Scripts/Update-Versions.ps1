@@ -3,7 +3,8 @@
 .SYNOPSIS
 Sets the NuGet packages and GitHub actions that this repository pins to their latest stable release.
 .DESCRIPTION
-NuGet packages include the SdkPackageReference items in the SDK targets and the package references in Builder and Roles.Tests.
+NuGet packages include the SdkPackageReference items in the SDK targets, the package references in Builder and Roles.Tests,
+and the YamlDotNet version of the template tests.
 The SourceGenerator compiler reference stays pinned to its minimum supported Roslyn version.
 The latest stable version is the highest listed version without a prerelease label on nuget.org.
 
@@ -152,6 +153,8 @@ foreach ($file in $targets) {
 foreach ($project in 'Genbox.Sdk.Builder', 'Genbox.Sdk.Roles.Tests') {
     Add-FileUpdate (Join-Path $root "Src/$project/$project.csproj") '(?<before><PackageReference Include="(?<id>[^"]+)" Version=")(?<version>[^"]+)(?<after>")' $package
 }
+
+Add-FileUpdate (Join-Path $root 'Scripts/TemplateTests/Workflows.ps1') "(?<before>\`$version = ')(?<version>[^']+)(?<after>' # (?<id>YamlDotNet))" $package
 
 $workflows = @(Get-ChildItem -LiteralPath (Join-Path $root '.github') -Recurse -File -Include *.yml, *.yaml) +
     @(Get-ChildItem -LiteralPath (Join-Path $root 'Src/Genbox.Sdk.Templates/Content') -Recurse -File -Force -Include *.yml, *.yaml)
