@@ -21,7 +21,7 @@ Everything after `--` goes to Builder. The first argument is the action, and the
 | Action      | Does                                                                                                              |
 |-------------|-------------------------------------------------------------------------------------------------------------------|
 | `build`     | Restores and builds the selected solutions                                                                        |
-| `test`      | Builds and runs the default tests or the selected group                                                           |
+| `test`      | Builds the solutions and runs the default tests. With `--name` or `--group`, builds and runs only those tests     |
 | `pack`      | Builds and tests, then packs the assemblies it built and tested and the [PowerShell modules](#powershell-modules) |
 | `benchmark` | Runs the benchmark actions                                                                                        |
 | `list`      | Lists the configured actions and test groups                                                                      |

@@ -8,7 +8,7 @@ Each project selects one role SDK. Each role package carries the shared settings
 | `Genbox.Sdk.SourceGenerator` | C# Roslyn generator targeting .NET Standard 2.0 with analyzer packaging                                |
 | `Genbox.Sdk.Console`         | Console executables, and .NET tool packaging with `PackAsTool`                                         |
 | `Genbox.Sdk.Web`             | ASP.NET Core using `Microsoft.NET.Sdk.Web`                                                             |
-| `Genbox.Sdk.Test`            | xUnit v3 and Microsoft Testing Platform, with opt-in Verify, and TRX reports and coverage in CI builds |
+| `Genbox.Sdk.Test`            | xUnit v3 and Microsoft Testing Platform, with opt-in Verify. Builder requests TRX reports and coverage |
 | `Genbox.Sdk.Benchmark`       | BenchmarkDotNet                                                                                        |
 | `Genbox.Sdk.Example`         | Executable examples excluded from coverage and packing                                                 |
 
@@ -19,7 +19,7 @@ Select the role in the project file. Libraries specify their target framework. C
 ```xml
 <Project Sdk="Genbox.Sdk.Console">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <PackAsTool>true</PackAsTool>
   </PropertyGroup>
 </Project>
 ```
