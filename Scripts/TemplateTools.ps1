@@ -30,8 +30,7 @@ function Invoke-Tool {
             throw "$Command $($Arguments[0]) $(if ($failed) { "failed with exit code $($process.ExitCode)" } else { 'succeeded, but a failure was expected' })."
         }
         return $output
-    }
-    finally { $process.Dispose() }
+    } finally { $process.Dispose() }
 }
 
 function Invoke-DotNet {

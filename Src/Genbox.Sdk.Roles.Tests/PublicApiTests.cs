@@ -8,8 +8,6 @@ public sealed class PublicApiTests
                                    <ItemGroup><AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" /></ItemGroup>
                                    """;
 
-    private static Evaluation Track(SdkRepository repository, string project, string version) => repository.Evaluate(project, ["_TrackPublicApi"], ["PackageReference"], "-t:ConfigurePublicApi", "-p:IncludeMinVer=false", "-p:Version=" + version);
-
     [Theory]
     [InlineData("<IsPackable>false</IsPackable>", true)]
     [InlineData("<IncludeAnalyzers>false</IncludeAnalyzers>", false)]
@@ -72,4 +70,6 @@ public sealed class PublicApiTests
         Assert.Contains("Meziantou.Analyzer", result.Identities("PackageReference"));
         Assert.DoesNotContain("Microsoft.CodeAnalysis.PublicApiAnalyzers", result.Identities("PackageReference"));
     }
+
+    private static Evaluation Track(SdkRepository repository, string project, string version) => repository.Evaluate(project, ["_TrackPublicApi"], ["PackageReference"], "-t:ConfigurePublicApi", "-p:IncludeMinVer=false", "-p:Version=" + version);
 }

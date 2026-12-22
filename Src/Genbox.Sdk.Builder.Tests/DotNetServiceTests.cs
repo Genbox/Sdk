@@ -8,16 +8,6 @@ namespace Genbox.Sdk.Builder.Tests;
 
 public sealed class DotNetServiceTests
 {
-    private static (DotNetService DotNet, List<IReadOnlyList<string>> Commands) RecordCommands(BuildSession session)
-    {
-        List<IReadOnlyList<string>> commands = new List<IReadOnlyList<string>>();
-        return (new DotNetService(session, commands.Add, arguments =>
-        {
-            commands.Add(arguments);
-            return """{"Properties":{"TargetFileName":"Lib.dll","PackageId":"My.Lib"}}""";
-        }), commands);
-    }
-
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -345,5 +335,15 @@ public sealed class DotNetServiceTests
             Assert.Equal(built, command.Contains("--no-restore", StringComparer.Ordinal));
             Assert.Equal(!built && session.Options.Binlog, command.Any(arg => arg.StartsWith("-bl:", StringComparison.Ordinal)));
         }
+    }
+
+    private static (DotNetService DotNet, List<IReadOnlyList<string>> Commands) RecordCommands(BuildSession session)
+    {
+        List<IReadOnlyList<string>> commands = new List<IReadOnlyList<string>>();
+        return (new DotNetService(session, commands.Add, arguments =>
+        {
+            commands.Add(arguments);
+            return """{"Properties":{"TargetFileName":"Lib.dll","PackageId":"My.Lib"}}""";
+        }), commands);
     }
 }

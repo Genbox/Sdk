@@ -7,8 +7,6 @@ namespace Genbox.Sdk.Builder.Reporting;
 
 internal static class CoverageReport
 {
-    private static string Destination(BuildSession run) => Path.Combine(run.Output, "coverage");
-
     public static void Clear(BuildSession run) => BuildFiles.DeleteOwned(Destination(run), run.Output);
 
     public static void Write(BuildSession run, string[] reports)
@@ -44,6 +42,8 @@ internal static class CoverageReport
 
         run.Summary.AddReport(summary);
     }
+
+    private static string Destination(BuildSession run) => Path.Combine(run.Output, "coverage");
 
     private static void Validate(string report)
     {

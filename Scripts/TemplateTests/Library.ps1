@@ -47,8 +47,7 @@ function Test-SolutionConfiguration {
         $report = Invoke-Builder $Repository $arguments -ExpectFailure
         Assert-That ($report -match 'dotnet test --project .*Greeter\.Tests\.csproj.*--configuration Release' -and $report -notmatch 'dotnet build .*Greeter\.Tests\.csproj') 'Tests mapped to Debug in the solution build and run in Release through dotnet test.'
         Assert-That ($report -match 'Missing expected packages: Genbox\.Greeter\.Extras') 'An excluded package is reported as missing.'
-    }
-    finally {
+    } finally {
         Set-Content -LiteralPath $solution -NoNewline -Value $originalSolution
     }
 }
@@ -112,8 +111,7 @@ function Test-Library {
         [IO.File]::WriteAllText($testFile, $original.Replace('Hello, Ada!', 'Coverage probe'))
         $failure = Invoke-Builder $library @('test', '--coverage', '--group', 'live', '--output', 'artifacts/failure') -ExpectFailure
         Assert-That ($failure -match 'Coverage probe' -and (Test-Path -LiteralPath (Join-Path $library 'artifacts/failure/groups/live/coverage/index.html'))) 'Failed tests retain the failure and produce coverage.'
-    }
-    finally { [IO.File]::WriteAllText($testFile, $original) }
+    } finally { [IO.File]::WriteAllText($testFile, $original) }
     Test-Benchmark $library
     Test-BenchmarkAnalyzers $library
     Test-TestAnalyzers $library
@@ -162,8 +160,7 @@ function Test-TestAnalyzers {
         # xUnit reports an internal MemberData property as a run-time failure, so run the internal theory too.
         $run = Invoke-DotNet $Library @('test', '--project', 'Src/Greeter.Tests/Greeter.Tests.csproj', '--no-restore', '--configuration', 'Release', '--property:ContinuousIntegrationBuild=true', '--filter-method', '*Create_WithInternalCase_IncludesName')
         Assert-That ($run -match 'succeeded: 1\b' -and $run -match 'failed: 0\b') "The internal theory reads its internal MemberData method. Output:`n$run"
-    }
-    finally {
+    } finally {
         Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
     }
 }
@@ -182,8 +179,7 @@ function Test-BenchmarkAnalyzers {
         Add-Content -LiteralPath $file -Value 'public class InvalidBenchmarks { [Benchmark] public int MissingArguments(int value) => value; }'
         $invalid = Invoke-DotNet $Library $build -ExpectFailure
         Assert-That ($invalid -match 'error BDN1400') "BenchmarkDotNet rejects missing arguments. Output:`n$invalid"
-    }
-    finally {
+    } finally {
         Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
     }
 }
@@ -215,8 +211,7 @@ function Test-Verify {
         foreach ($snapshot in $snapshots) { Set-Content -LiteralPath $snapshot -NoNewline -Value 'x' }
         $withSnapshots = Invoke-Builder $library $arguments
         Assert-TestResult $withSnapshots 'Greeter.Tests' 2
-    }
-    finally {
+    } finally {
         Remove-Item -LiteralPath $snapshots -Force -ErrorAction SilentlyContinue
     }
 }
@@ -232,8 +227,7 @@ function Test-ConfigureAwait {
         Assert-That ($missing -match 'error CA2007') "Awaiting without ConfigureAwait fails the Library build with CA2007. Output:`n$missing"
         Set-Content -LiteralPath $awaiting -NoNewline -Value $source.Replace('await task;', 'await task.ConfigureAwait(false);')
         Invoke-DotNet $Library $build | Out-Null
-    }
-    finally {
+    } finally {
         Remove-Item -LiteralPath $awaiting -Force -ErrorAction SilentlyContinue
     }
 }
@@ -371,8 +365,7 @@ function Test-BannedSymbols {
         # The recommended alternatives must compile on their own.
         Set-Content -LiteralPath $file -NoNewline -Value (($lines -notmatch '// RS0030$') -join "`n")
         Invoke-DotNet $Console $build | Out-Null
-    }
-    finally {
+    } finally {
         Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
     }
 }

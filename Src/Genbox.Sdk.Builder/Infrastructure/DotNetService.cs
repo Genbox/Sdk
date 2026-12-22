@@ -15,18 +15,6 @@ internal sealed class DotNetService(BuildSession run, Action<IReadOnlyList<strin
 
     private bool NeedsCleanBuild => _built.Count == 0 && (run.IsCi || run.ReleaseValidation);
 
-    private static Dictionary<string, string> BuildProperties(BuildSession run)
-    {
-        Dictionary<string, string> properties = new Dictionary<string, string>(run.Options.Properties, StringComparer.OrdinalIgnoreCase);
-        if (run.IsCi)
-            properties.TryAdd("RestoreLockedMode", "true");
-
-        if (run.Options.ContinuousIntegration)
-            properties.TryAdd("ContinuousIntegrationBuild", "true");
-
-        return properties;
-    }
-
     public IEnumerable<string> BuildOptions(string? framework = null) => ["--configuration", run.Configuration, .. framework == null ? [] : (string[])["--framework", framework], .. PropertyArguments];
 
     public void BuildSolutions()
@@ -107,6 +95,18 @@ internal sealed class DotNetService(BuildSession run, Action<IReadOnlyList<strin
         // Projects in different directories and builds for different frameworks can share a filename.
         _logNumber++;
         return ["-bl:" + Path.Combine(directory, $"{_logNumber:D3}-{Path.GetFileName(project)}-{step}.binlog")];
+    }
+
+    private static Dictionary<string, string> BuildProperties(BuildSession run)
+    {
+        Dictionary<string, string> properties = new Dictionary<string, string>(run.Options.Properties, StringComparer.OrdinalIgnoreCase);
+        if (run.IsCi)
+            properties.TryAdd("RestoreLockedMode", "true");
+
+        if (run.Options.ContinuousIntegration)
+            properties.TryAdd("ContinuousIntegrationBuild", "true");
+
+        return properties;
     }
 
     private readonly record struct BuildRequest(string Path, string? Framework)

@@ -76,12 +76,10 @@ try {
     }
 
     Write-Host "`nAll template tests passed." -ForegroundColor Green
-}
-finally {
+} finally {
     if ($Keep) {
         Write-Host "Kept $work"
-    }
-    elseif (Test-Path -LiteralPath $work) {
+    } elseif (Test-Path -LiteralPath $work) {
         # Build servers started by the test can hold files for a moment.
         dotnet build-server shutdown 2>&1 | Out-Null
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

@@ -61,6 +61,20 @@ resharper_use_utf8_string_literal_highlighting = error
 [*.{txt,md,markdown,rst,adoc,csv,tsv,jsonl,ndjson,log,sh,bash,zsh,ps1,psm1,cmd,bat,js,mjs,cjs,jsx,ts,tsx,css,scss,less,sql}]
 insert_final_newline = true
 
+# Rider's PowerShell plugin puts braces on their own line, pads $(...) and breaks $env:NAME by default.
+[*.{ps1,psm1,psd1}]
+ij_powershell_block_brace_style = end_of_line
+ij_powershell_catch_on_new_line = false
+ij_powershell_class_brace_style = end_of_line
+ij_powershell_else_on_new_line = false
+ij_powershell_finally_on_new_line = false
+ij_powershell_keep_simple_blocks_in_one_line = true
+ij_powershell_keep_simple_methods_in_one_line = true
+ij_powershell_method_brace_style = end_of_line
+ij_powershell_space_after_colon = false
+ij_powershell_spaces_within_sub_expression_parentheses = false
+ij_powershell_special_else_if_treatment = false
+
 [*.{cmd,bat}]
 end_of_line = crlf
 

@@ -4,18 +4,6 @@ namespace Genbox.Sdk.Roles.Tests;
 
 public sealed class RolePackagingTests
 {
-    private static Evaluation RunPack(SdkRepository repository, string project) => repository.Evaluate(project, [], null, "-restore", "-t:Pack", "-p:IncludeAnalyzers=false", "-p:IncludeMinVer=false", "-p:NuGetAudit=false", "-p:PackageOutputPath=" + repository.Root);
-
-    private static ZipArchive Pack(SdkRepository repository, string project)
-    {
-        Evaluation result = RunPack(repository, project);
-        Assert.True(result.ExitCode == 0, result.Output);
-        Assert.DoesNotContain("MSB4011", result.Output, StringComparison.Ordinal);
-        Assert.DoesNotContain("NU5118", result.Output, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(repository.Root, "project.assets.path")));
-        return ZipFile.OpenRead(Assert.Single(Directory.EnumerateFiles(repository.Root, "*.nupkg")));
-    }
-
     [Fact]
     public void MissingRepositoryReadmeLeavesThePackageWithoutAReadme()
     {
@@ -39,5 +27,17 @@ public sealed class RolePackagingTests
         using ZipArchive package = Pack(repository, library);
         using StreamReader reader = new StreamReader(Assert.Single(package.Entries, entry => entry.FullName == destination).Open());
         Assert.Equal(expected, reader.ReadToEnd());
+    }
+
+    private static Evaluation RunPack(SdkRepository repository, string project) => repository.Evaluate(project, [], null, "-restore", "-t:Pack", "-p:IncludeAnalyzers=false", "-p:IncludeMinVer=false", "-p:NuGetAudit=false", "-p:PackageOutputPath=" + repository.Root);
+
+    private static ZipArchive Pack(SdkRepository repository, string project)
+    {
+        Evaluation result = RunPack(repository, project);
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.DoesNotContain("MSB4011", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("NU5118", result.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(repository.Root, "project.assets.path")));
+        return ZipFile.OpenRead(Assert.Single(Directory.EnumerateFiles(repository.Root, "*.nupkg")));
     }
 }

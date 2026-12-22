@@ -4,8 +4,6 @@ namespace Genbox.Sdk.Roles.Tests;
 
 public sealed class TestRunTests
 {
-    private static IReadOnlyDictionary<string, string> TestConfig(Evaluation result, string itemName = "None") => Assert.Single(result.Items[itemName], item => Path.GetFileName(item["Identity"]) == "testconfig.json");
-
     [Fact]
     public void GitHubActionsEnablesWarningsAndLeavesCollectionToBuilder()
     {
@@ -78,4 +76,6 @@ public sealed class TestRunTests
         Assert.Equal([library], host.Identities("ProjectReference"));
         Assert.Contains(host["AssemblyName"], subject.Identities("InternalsVisibleTo"));
     }
+
+    private static IReadOnlyDictionary<string, string> TestConfig(Evaluation result, string itemName = "None") => Assert.Single(result.Items[itemName], item => Path.GetFileName(item["Identity"]) == "testconfig.json");
 }

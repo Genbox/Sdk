@@ -51,18 +51,6 @@ internal sealed class CommandLine
                                   Pass a nonempty value separately or after "=". Flags take no value. Without "--", dotnet reads options such as --help itself.
                                   """;
 
-    private static string[] SupportedOptions(BuildCommand command) => command switch
-    {
-        BuildCommand.Build or BuildCommand.Benchmark => BuildOptions,
-        BuildCommand.Test => [.. BuildOptions, "--group", "--coverage"],
-        BuildCommand.Pack => [.. BuildOptions, "--validate-release", "--expected-version", "--coverage"],
-        BuildCommand.List => ["--help", "--group"],
-        BuildCommand.Update => ["--help", "--apply"],
-        _ => throw new ArgumentOutOfRangeException(nameof(command))
-    };
-
-    private static string DescribeOptions(BuildCommand command) => $"{command.Name(),-10} {string.Join(' ', SupportedOptions(command))}";
-
     public static CommandLine Parse(IReadOnlyList<string> args)
     {
         CommandLine result = new CommandLine();
@@ -184,4 +172,16 @@ internal sealed class CommandLine
         if (!_properties.TryAdd(value[..separator], value[(separator + 1)..]))
             throw new InvalidOperationException($"Duplicate property '{value[..separator]}' (names are case-insensitive).");
     }
+
+    private static string[] SupportedOptions(BuildCommand command) => command switch
+    {
+        BuildCommand.Build or BuildCommand.Benchmark => BuildOptions,
+        BuildCommand.Test => [.. BuildOptions, "--group", "--coverage"],
+        BuildCommand.Pack => [.. BuildOptions, "--validate-release", "--expected-version", "--coverage"],
+        BuildCommand.List => ["--help", "--group"],
+        BuildCommand.Update => ["--help", "--apply"],
+        _ => throw new ArgumentOutOfRangeException(nameof(command))
+    };
+
+    private static string DescribeOptions(BuildCommand command) => $"{command.Name(),-10} {string.Join(' ', SupportedOptions(command))}";
 }

@@ -36,8 +36,7 @@ function Write-LocalConfig([string]$Repository, [string]$Packages, [string]$Dest
             try { $document.Save($writer) }
             finally { $writer.Dispose() }
         }
-    }
-    else {
+    } else {
         Write-Host "Using inherited NuGet settings. The Genbox.Sdk.* source should point to $Packages."
     }
 }

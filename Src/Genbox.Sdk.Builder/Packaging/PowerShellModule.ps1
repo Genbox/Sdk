@@ -114,7 +114,6 @@ try {
 
     [IO.File]::Move($package, (Join-Path $Destination ([IO.Path]::GetFileName($package))))
     Write-Host "Packed $name $packageVersion"
-}
-finally {
+} finally {
     $temporary.Delete($true)
 }

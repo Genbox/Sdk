@@ -47,10 +47,6 @@ public sealed class ConfigurationTests
         { [new PowerShellModule("M.psd1") { Projects = ["b", " "] }], "Actions[0].Projects[1]" }
     };
 
-    private static BuildConfiguration Create(params BuildStep[] settings) => ExecutionPlan.List(ConfigurationRoot, settings);
-
-    private static BuildConfiguration Create(TestDirectory directory, params BuildStep[] actions) => ExecutionPlan.List(directory.Root, actions);
-
     [Fact]
     public void BenchmarkWildcardKeepsFileIdsInPathOrder()
     {
@@ -152,4 +148,8 @@ public sealed class ConfigurationTests
 
         Assert.Equal(OperatingSystem.IsWindows() ? 2 : 1, Create(directory, new Test("*.Tests")).Actions.Count);
     }
+
+    private static BuildConfiguration Create(params BuildStep[] settings) => ExecutionPlan.List(ConfigurationRoot, settings);
+
+    private static BuildConfiguration Create(TestDirectory directory, params BuildStep[] actions) => ExecutionPlan.List(directory.Root, actions);
 }

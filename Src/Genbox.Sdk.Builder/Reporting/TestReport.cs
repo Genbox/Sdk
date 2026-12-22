@@ -58,8 +58,6 @@ internal sealed class TestReport
             throw new InvalidOperationException("One or more TRX reports are missing or unreadable. See the test summary.");
     }
 
-    private static IEnumerable<string> ResultFiles(string directory, string pattern) => Directory.Exists(directory) ? Directory.EnumerateFiles(directory, pattern, SearchOption.AllDirectories) : [];
-
     private void ReadProject(string project, string[] files)
     {
         // A test run that writes no report cannot show that its tests ran.
@@ -125,6 +123,8 @@ internal sealed class TestReport
 
         return string.Join('\n', lines);
     }
+
+    private static IEnumerable<string> ResultFiles(string directory, string pattern) => Directory.Exists(directory) ? Directory.EnumerateFiles(directory, pattern, SearchOption.AllDirectories) : [];
 
     private static string Duration(XElement? times)
     {

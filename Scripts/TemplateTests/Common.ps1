@@ -10,8 +10,7 @@ function Invoke-LocalBuilder {
     try {
         $env:GITHUB_ACTIONS = $env:CI = $null
         return Invoke-Builder $Repository $Arguments -ExpectFailure:$ExpectFailure
-    }
-    finally { $env:GITHUB_ACTIONS, $env:CI = $ci }
+    } finally { $env:GITHUB_ACTIONS, $env:CI = $ci }
 }
 
 function Assert-That {
@@ -35,8 +34,7 @@ function Read-Package {
         try { $nuspec.Load($stream) }
         finally { $stream.Dispose() }
         return [pscustomobject]@{ Entries = $archive.Entries.FullName; Metadata = $nuspec.package.metadata }
-    }
-    finally { $archive.Dispose() }
+    } finally { $archive.Dispose() }
 }
 
 function New-Repository {
@@ -62,8 +60,7 @@ function New-Repository {
             'genbox-app' { 'Tool' }
         }
         Assert-That ($build.Contains("new Solution(`"$Name.slnx`", Package.$preset(")) "$Name passes the $preset package to its solution."
-    }
-    else {
+    } else {
         Assert-That ($build.Contains("new Solution(`"$Name.slnx`")")) "$Name declares a solution without packages."
     }
     $solution = [xml](Get-Content -LiteralPath (Join-Path $path "$Name.slnx") -Raw)

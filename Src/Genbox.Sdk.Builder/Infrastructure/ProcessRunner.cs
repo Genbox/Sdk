@@ -75,6 +75,15 @@ internal sealed class ProcessRunner(Action<string>? observe = null)
         return output;
     }
 
+    private void Log(string? line, TextWriter log)
+    {
+        if (line == null)
+            return;
+
+        observe?.Invoke(line);
+        log.WriteLine(line);
+    }
+
     private static string Quote(string value) => value.Any(char.IsWhiteSpace) ? "\"" + value.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"" : value;
 
     private static Process Start(ProcessStartInfo start)
@@ -87,14 +96,5 @@ internal sealed class ProcessRunner(Action<string>? observe = null)
         {
             throw new InvalidOperationException($"Could not start {start.FileName}: {error.Message}", error);
         }
-    }
-
-    private void Log(string? line, TextWriter log)
-    {
-        if (line == null)
-            return;
-
-        observe?.Invoke(line);
-        log.WriteLine(line);
     }
 }

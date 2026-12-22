@@ -6,10 +6,10 @@ namespace Genbox.Sdk.Builder.Tests;
 
 public sealed class PackOutputsTests : IDisposable
 {
+    private static readonly BuildStep[] Both = [new Solution("Lib.slnx", Package.Tool("Lib")), new PowerShellModule("Shell.psd1") { Projects = ["Lib.csproj"] }];
     private readonly TestDirectory _directory = new TestDirectory();
 
     public void Dispose() => _directory.Dispose();
-    private static readonly BuildStep[] Both = [new Solution("Lib.slnx", Package.Tool("Lib")), new PowerShellModule("Shell.psd1") { Projects = ["Lib.csproj"] }];
 
     private BuildSession Session(string name) => _directory.Session(Both, "pack", "--output", "out", "--name", name);
 

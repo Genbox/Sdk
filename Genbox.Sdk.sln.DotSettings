@@ -227,6 +227,25 @@
         &lt;Name /&gt;
       &lt;/Entry.SortBy&gt;
     &lt;/Entry&gt;
+
+    &lt;Entry DisplayName="Private Static Methods" Priority="100"&gt;
+      &lt;Entry.Match&gt;
+        &lt;And&gt;
+          &lt;Kind Is="Method" /&gt;
+          &lt;Access Is="Private" /&gt;
+          &lt;Static /&gt;
+        &lt;/And&gt;
+      &lt;/Entry.Match&gt;
+    &lt;/Entry&gt;
+
+    &lt;Entry DisplayName="Private Types" Priority="100"&gt;
+      &lt;Entry.Match&gt;
+        &lt;And&gt;
+          &lt;Kind Is="Type" /&gt;
+          &lt;Access Is="Private" /&gt;
+        &lt;/And&gt;
+      &lt;/Entry.Match&gt;
+    &lt;/Entry&gt;
   &lt;/TypePattern&gt;
 
   &lt;TypePattern DisplayName="NUnit Test Fixtures" RemoveRegions="All"&gt;
@@ -384,9 +403,28 @@
 
     &lt;Entry DisplayName="All other members" /&gt;
 
+    &lt;Entry DisplayName="Private Static Methods" Priority="100"&gt;
+      &lt;Entry.Match&gt;
+        &lt;And&gt;
+          &lt;Kind Is="Method" /&gt;
+          &lt;Access Is="Private" /&gt;
+          &lt;Static /&gt;
+        &lt;/And&gt;
+      &lt;/Entry.Match&gt;
+    &lt;/Entry&gt;
+
     &lt;Entry DisplayName="Nested Types"&gt;
       &lt;Entry.Match&gt;
         &lt;Kind Is="Type" /&gt;
+      &lt;/Entry.Match&gt;
+    &lt;/Entry&gt;
+
+    &lt;Entry DisplayName="Private Types" Priority="100"&gt;
+      &lt;Entry.Match&gt;
+        &lt;And&gt;
+          &lt;Kind Is="Type" /&gt;
+          &lt;Access Is="Private" /&gt;
+        &lt;/And&gt;
       &lt;/Entry.Match&gt;
     &lt;/Entry&gt;
   &lt;/TypePattern&gt;

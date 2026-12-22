@@ -24,13 +24,6 @@ internal static class ModuleFiles
         ];
     }
 
-    private static void RequireCommitted(BuildSession run, string source)
-    {
-        string[] changed = run.Process.GitChanges(source, ["."]);
-        if (changed.Length > 0)
-            throw new InvalidOperationException($"{source}: a release packs only committed module files. Commit or revert changes to {string.Join(", ", changed)}.");
-    }
-
     // Builder owns lib/. A lib/ in the source folder would mix stale binaries with the published ones.
     internal static void Copy(string location, string source, IReadOnlyList<string> files, string target)
     {
@@ -75,6 +68,13 @@ internal static class ModuleFiles
         }
 
         return files.Count;
+    }
+
+    private static void RequireCommitted(BuildSession run, string source)
+    {
+        string[] changed = run.Process.GitChanges(source, ["."]);
+        if (changed.Length > 0)
+            throw new InvalidOperationException($"{source}: a release packs only committed module files. Commit or revert changes to {string.Join(", ", changed)}.");
     }
 
     private static bool SameContent(string staged, string candidate) => File.ReadAllBytes(staged).AsSpan().SequenceEqual(File.ReadAllBytes(candidate));

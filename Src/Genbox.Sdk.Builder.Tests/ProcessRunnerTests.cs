@@ -4,9 +4,6 @@ namespace Genbox.Sdk.Builder.Tests;
 
 public sealed class ProcessRunnerTests
 {
-    // The shell of the platform, so the tests need no other tools.
-    private static (string Shell, string[] Arguments) Shell(string windows, string unix) => OperatingSystem.IsWindows() ? ("cmd.exe", ["/d", "/s", "/c", windows]) : ("/bin/sh", ["-c", unix]);
-
     [Fact]
     public void CaptureKeepsStandardErrorOutOfStandardOutput()
     {
@@ -43,4 +40,7 @@ public sealed class ProcessRunnerTests
         Assert.Throws<InvalidOperationException>(() => runner.Capture(shell, arguments, AppContext.BaseDirectory));
         Assert.Contains(observed, line => line.Contains("CS1002", StringComparison.Ordinal));
     }
+
+    // The shell of the platform, so the tests need no other tools.
+    private static (string Shell, string[] Arguments) Shell(string windows, string unix) => OperatingSystem.IsWindows() ? ("cmd.exe", ["/d", "/s", "/c", windows]) : ("/bin/sh", ["-c", unix]);
 }

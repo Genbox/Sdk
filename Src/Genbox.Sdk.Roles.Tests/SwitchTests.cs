@@ -4,17 +4,6 @@ namespace Genbox.Sdk.Roles.Tests;
 
 public sealed class SwitchTests
 {
-    private static string[] NoWarn(string body)
-    {
-        using SdkRepository repository = new SdkRepository();
-        string project = repository.AddProject("Sample", "Library", $"<PropertyGroup>{body}</PropertyGroup>");
-
-        return CompilerSettings(repository, project)["NoWarn"].Split(';');
-    }
-
-    // Let BeforeTargets hooks run as in a real build, without requiring the compiler or a package restore.
-    private static Evaluation CompilerSettings(SdkRepository repository, string project) => repository.Evaluate(project, ["NoWarn", "WeaverConfiguration"], ["PackageReference"], "-t:CoreCompile", "-p:SkipCompilerExecution=true", "-p:IsPackable=false");
-
     [Theory]
     [InlineData("Src/Directory.Build.props")]
     [InlineData(null)]
@@ -283,4 +272,15 @@ public sealed class SwitchTests
         else
             Assert.Equal(month, evaluation["Verify_SponsorshipExemptionUntil"]);
     }
+
+    private static string[] NoWarn(string body)
+    {
+        using SdkRepository repository = new SdkRepository();
+        string project = repository.AddProject("Sample", "Library", $"<PropertyGroup>{body}</PropertyGroup>");
+
+        return CompilerSettings(repository, project)["NoWarn"].Split(';');
+    }
+
+    // Let BeforeTargets hooks run as in a real build, without requiring the compiler or a package restore.
+    private static Evaluation CompilerSettings(SdkRepository repository, string project) => repository.Evaluate(project, ["NoWarn", "WeaverConfiguration"], ["PackageReference"], "-t:CoreCompile", "-p:SkipCompilerExecution=true", "-p:IsPackable=false");
 }

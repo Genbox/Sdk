@@ -10,9 +10,6 @@ namespace Genbox.Sdk.Builder.Tests;
 
 public sealed class ModuleIntegrationTests : IDisposable
 {
-    private readonly TestDirectory _directory = new TestDirectory();
-
-    public void Dispose() => _directory.Dispose();
     private const string Manifest = """
                                     @{
                                         # The version comes from the build.
@@ -47,10 +44,9 @@ public sealed class ModuleIntegrationTests : IDisposable
             return false;
         }
     });
+    private readonly TestDirectory _directory = new TestDirectory();
 
-    private static BuildStep[] Settings(string? smokeTest = null) => [new Solution("Lib.slnx"), new PowerShellModule("Module/Test.Module/Test.Module.psd1") { Projects = ["Lib/Lib.csproj"], SmokeTest = smokeTest }];
-
-    private static void RequirePowerShell() => Assert.SkipUnless(PowerShellAvailable.Value, "Needs pwsh 7.4 or later with PSResourceGet 1.1 or later.");
+    public void Dispose() => _directory.Dispose();
 
     private string WriteModule(string manifest = Manifest)
     {
@@ -352,4 +348,8 @@ public sealed class ModuleIntegrationTests : IDisposable
         string greeting = session.Process.Capture("pwsh", ["-NoProfile", "-NonInteractive", "-Command", "Import-Module ./Test.Module.psd1; Get-Greeting Ada"], expanded);
         Assert.Equal("Hello, Ada", greeting.Trim());
     }
+
+    private static BuildStep[] Settings(string? smokeTest = null) => [new Solution("Lib.slnx"), new PowerShellModule("Module/Test.Module/Test.Module.psd1") { Projects = ["Lib/Lib.csproj"], SmokeTest = smokeTest }];
+
+    private static void RequirePowerShell() => Assert.SkipUnless(PowerShellAvailable.Value, "Needs pwsh 7.4 or later with PSResourceGet 1.1 or later.");
 }

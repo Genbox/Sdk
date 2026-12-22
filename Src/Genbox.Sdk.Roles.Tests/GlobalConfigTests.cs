@@ -5,6 +5,29 @@ public sealed class GlobalConfigTests
     private const string Library = "Genbox.Sdk.Library";
     private static readonly Lazy<DiagnosticCatalog> Catalog = new Lazy<DiagnosticCatalog>();
 
+    [Fact]
+    public void DiagnosticSettingsAreConsistent()
+    {
+        string src = Path.Combine(SdkRepository.Checkout, "Src");
+        IEnumerable<string> directories = Directory.EnumerateDirectories(src, "Genbox.Sdk.*").Select(path => Path.Combine(path, "Sdk")).Where(Directory.Exists);
+        GlobalConfig[] files = directories.Prepend(Path.Combine(src, "Core"))
+                                          .SelectMany(directory => Directory.EnumerateFiles(directory, "*.globalconfig"))
+                                          .Order(StringComparer.Ordinal)
+                                          .Select(path => GlobalConfig.Parse(Path.GetRelativePath(src, path), Path.GetFileNameWithoutExtension(path), File.ReadAllLines(path)))
+                                          .ToArray();
+
+        GlobalConfig shared = Assert.Single(files, f => f.Name == Path.Combine("Core", "Genbox.Sdk.globalconfig"));
+        foreach (string role in (string[])["Genbox.Sdk.Test", "Genbox.Sdk.Benchmark", Library])
+            Assert.Contains(files, f => f.Name == Path.Combine(role, "Sdk", role + ".globalconfig"));
+
+        Validate(shared, null);
+        foreach (GlobalConfig role in files.Where(f => f != shared))
+            Validate(role, shared);
+
+        string[] errors = files.SelectMany(f => f.Errors).ToArray();
+        Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
+    }
+
     private static void Validate(GlobalConfig config, GlobalConfig? shared)
     {
         ValidateSettings(config, shared);
@@ -54,28 +77,5 @@ public sealed class GlobalConfigTests
             if (setting?.Value != expected)
                 config.Report(setting?.Line ?? 1, $"Expected {key} = {expected}.");
         }
-    }
-
-    [Fact]
-    public void DiagnosticSettingsAreConsistent()
-    {
-        string src = Path.Combine(SdkRepository.Checkout, "Src");
-        IEnumerable<string> directories = Directory.EnumerateDirectories(src, "Genbox.Sdk.*").Select(path => Path.Combine(path, "Sdk")).Where(Directory.Exists);
-        GlobalConfig[] files = directories.Prepend(Path.Combine(src, "Core"))
-                                          .SelectMany(directory => Directory.EnumerateFiles(directory, "*.globalconfig"))
-                                          .Order(StringComparer.Ordinal)
-                                          .Select(path => GlobalConfig.Parse(Path.GetRelativePath(src, path), Path.GetFileNameWithoutExtension(path), File.ReadAllLines(path)))
-                                          .ToArray();
-
-        GlobalConfig shared = Assert.Single(files, f => f.Name == Path.Combine("Core", "Genbox.Sdk.globalconfig"));
-        foreach (string role in (string[])["Genbox.Sdk.Test", "Genbox.Sdk.Benchmark", Library])
-            Assert.Contains(files, f => f.Name == Path.Combine(role, "Sdk", role + ".globalconfig"));
-
-        Validate(shared, null);
-        foreach (GlobalConfig role in files.Where(f => f != shared))
-            Validate(role, shared);
-
-        string[] errors = files.SelectMany(f => f.Errors).ToArray();
-        Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
     }
 }

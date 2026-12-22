@@ -26,6 +26,35 @@ internal sealed class BuildConfiguration
         }
     }
 
+    public Dictionary<string, PackageDeclaration> IndexPackages(IReadOnlyCollection<ResolvedAction<Solution>> producers)
+    {
+        Dictionary<string, PackageDeclaration> packages = new Dictionary<string, PackageDeclaration>(StringComparer.OrdinalIgnoreCase);
+
+        // A named pack still checks ownership across all solutions.
+        HashSet<string> allIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (ResolvedAction<Solution> action in Actions.OfType<ResolvedAction<Solution>>())
+        {
+            bool selected = producers.Contains(action);
+
+            for (int i = 0; i < action.Step.Packages.Count; i++)
+            {
+                string location = $"Build.cs: {action.Location}.Packages[{i}]";
+                Package package = action.Step.Packages[i];
+                if (!PackageMetadata.IsValidId(package.Id))
+                    throw Error(location, $"invalid NuGet package ID '{package.Id}'");
+
+                if (!allIds.Add(package.Id))
+                    throw Error(location, $"duplicate package ID '{package.Id}' (IDs are case-insensitive)");
+
+                if (selected)
+                    packages.Add(package.Id, new PackageDeclaration(action, package));
+            }
+        }
+
+        return packages;
+    }
+
     private static List<ResolvedAction> CreateActions(IReadOnlyList<BuildStep> steps, string directory, Func<BuildStep, bool> include)
     {
         List<ResolvedAction> entries = new List<ResolvedAction>();
@@ -86,33 +115,4 @@ internal sealed class BuildConfiguration
         Benchmark when !step.Path.Contains('*', StringComparison.Ordinal) => "Give it another name",
         _ => $"Use distinct file names for '{step.Path}'"
     };
-
-    public Dictionary<string, PackageDeclaration> IndexPackages(IReadOnlyCollection<ResolvedAction<Solution>> producers)
-    {
-        Dictionary<string, PackageDeclaration> packages = new Dictionary<string, PackageDeclaration>(StringComparer.OrdinalIgnoreCase);
-
-        // A named pack still checks ownership across all solutions.
-        HashSet<string> allIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (ResolvedAction<Solution> action in Actions.OfType<ResolvedAction<Solution>>())
-        {
-            bool selected = producers.Contains(action);
-
-            for (int i = 0; i < action.Step.Packages.Count; i++)
-            {
-                string location = $"Build.cs: {action.Location}.Packages[{i}]";
-                Package package = action.Step.Packages[i];
-                if (!PackageMetadata.IsValidId(package.Id))
-                    throw Error(location, $"invalid NuGet package ID '{package.Id}'");
-
-                if (!allIds.Add(package.Id))
-                    throw Error(location, $"duplicate package ID '{package.Id}' (IDs are case-insensitive)");
-
-                if (selected)
-                    packages.Add(package.Id, new PackageDeclaration(action, package));
-            }
-        }
-
-        return packages;
-    }
 }

@@ -23,8 +23,6 @@ public sealed class PackageTests : IDisposable
     // Each project packs into its own directory, as StagePackages.targets does.
     private string Work(string project) => Directory.CreateDirectory(Path.Combine(_directory.Root, "out", "work", "Lib", project)).FullName;
 
-    private static void Collect(BuildSession session) => new PackageService(session).Collect(session.Packages, Path.Combine(session.Output, "work"));
-
     private void AddPackage(string id, bool symbols = false, string asset = "lib/net10.0/Lib.dll", string? fileName = null, string description = "Useful library", string tags = "records", string version = "1.2.3", string dependencies = "")
     {
         fileName ??= $"{id}.{version}";
@@ -258,4 +256,6 @@ public sealed class PackageTests : IDisposable
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
+
+    private static void Collect(BuildSession session) => new PackageService(session).Collect(session.Packages, Path.Combine(session.Output, "work"));
 }

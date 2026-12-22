@@ -87,8 +87,7 @@ function Get-LatestAction {
             # A pin that already names the latest tag keeps its commit. Otherwise the commits endpoint resolves the tag, also an annotated one.
             $commit = if ($release.tag_name -eq $CurrentTag) { $CurrentCommit } else { (Invoke-GitHub "$Repository/commits/$($release.tag_name)").sha }
             $actions[$Repository] = [pscustomobject]@{ Tag = $release.tag_name; Commit = $commit }
-        }
-        else {
+        } else {
             # A repository without releases may still move a major version tag. The commit of the tag decides, not its name.
             $tag = Invoke-GitHub "$Repository/tags?per_page=100" | Where-Object { ConvertTo-ActionVersion $_.name } |
                 Sort-Object { ConvertTo-ActionVersion $_.name } -Descending | Select-Object -First 1
