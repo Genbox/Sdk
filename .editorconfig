@@ -44,6 +44,8 @@ resharper_member_can_be_made_static_global_highlighting = none
 resharper_merge_into_pattern_highlighting = none
 resharper_move_local_function_after_jump_statement_highlighting = none
 resharper_pure_attribute_on_void_method_highlighting = error
+# Cleanup would remove casts that compound assignments to small integer types need.
+resharper_redundant_cast_highlighting = none
 resharper_redundant_discard_designation_highlighting = error
 resharper_redundant_using_directive_highlighting = hint
 resharper_replace_with_primary_constructor_parameter_highlighting = none
