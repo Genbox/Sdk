@@ -39,7 +39,7 @@ Review the diff, especially rules for line endings and binary files. Commit it w
 
 Declare each `.slnx` as a `Solution` action. Pass the expected NuGet packages after the path, for example `new Solution("MyLibrary.slnx", Package.Library("Genbox.MyLibrary"))`. Use `new Solution("Samples.slnx")` to build a solution without packing it. Choose `Package.PrivateLibrary` for libraries that require symbols and XML documentation without Source Link validation. Declare source generators with `Package.SourceGenerator` and .NET tools with `Package.Tool`. Include each project that `build` must compile in a configured solution. Run `dotnet Build.cs -- list` to check the actions. See [Builder configuration](Builder.md#configuration).
 
-`update` leaves `Build.cs`, the project files, `Src/Directory.Build.*`, `nuget.config`, and the workflows alone. Those belong to the repository.
+`update` leaves `Build.cs`, the project files, `Src/Directory.Build.*`, any `nuget.config`, and the workflows alone. Those belong to the repository.
 
 ## Local rules
 
@@ -75,7 +75,7 @@ The project SDKs, Builder, and the templates are public packages on NuGet.org. T
 
 ### In a repository
 
-The `nuget.config` of a starter has only the nuget.org source. Its package source mapping takes every package, including `Genbox.Sdk.*`, from nuget.org.
+A starter has no `nuget.config`. NuGet uses the sources of the machine, which are nuget.org alone by default and on the runners of GitHub. Add a `nuget.config` only when the repository needs another source.
 
 ### What a public repository shows
 
@@ -103,7 +103,7 @@ dotnet new install (Get-ChildItem ./artifacts/packages/Genbox.Sdk.Templates.*-lo
 dotnet new genbox-library -n MyLibrary --sdk-source (Resolve-Path ./artifacts/packages).Path
 ```
 
-The generated `nuget.config` names the `--sdk-source` feed `genbox` and maps the SDK packages to it. Before committing, remove that source and its mapping, and set the SDK versions in `global.json` to a published release. Run `dotnet new install Genbox.Sdk.Templates` to return to the released templates.
+Only `--sdk-source` generates a `nuget.config`. It names that feed `genbox` and maps the SDK packages to it. Before committing, delete the file, remove it from the solution, and set the SDK versions in `global.json` to a published release. Run `dotnet new install Genbox.Sdk.Templates` to return to the released templates.
 
 To pack a local feed without the tests, run `dotnet pack Genbox.Sdk.slnx -c Release -o artifacts/packages`. Install the template package from that folder with `dotnet new install ./artifacts/packages/<package file>`.
 

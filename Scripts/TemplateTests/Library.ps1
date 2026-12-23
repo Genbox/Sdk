@@ -269,17 +269,15 @@ function Test-SolutionPackaging {
 
 function Test-PackageSources {
     param([string]$library)
-    # With --sdk-source, the SDK packages come from the genbox source alone. Without it, every package comes from nuget.org.
+    # With --sdk-source, the SDK packages come from the genbox source alone. Without it, the starter has no nuget.config.
     $sources = Get-Content -LiteralPath (Join-Path $library 'nuget.config') -Raw
     Assert-That ($sources -match '<add key="genbox" value="[^"]+" />') 'nuget.config has the genbox source given with --sdk-source.'
     Assert-That ($sources -match '(?s)<packageSource key="genbox">.*<package pattern="Genbox\.Sdk\.\*" />') 'nuget.config maps the SDK packages to the genbox source.'
     $remote = Join-Path $repositories 'Remote'
     Invoke-DotNet $root @('new', 'genbox-app', '--name', 'Remote', '--output', $remote, '--no-restore', '--debug:custom-hive', $hive) | Out-Null
-    $default = [xml](Get-Content -LiteralPath (Join-Path $remote 'nuget.config') -Raw)
-    $keys = @($default.SelectNodes('/configuration/packageSources/add') | ForEach-Object { $_.GetAttribute('key') })
-    Assert-That (($keys -join ',') -ceq 'nuget.org') "The default nuget.config has only the nuget.org source. Found $($keys -join ', ')."
-    $mapped = @($default.SelectNodes('/configuration/packageSourceMapping/packageSource') | ForEach-Object { "$($_.GetAttribute('key'))=$($_.package.pattern -join ';')" })
-    Assert-That (($mapped -join ',') -ceq 'nuget.org=*') "The default nuget.config maps every package to nuget.org. Found $($mapped -join ', ')."
+    Assert-That (!(Test-Path -LiteralPath (Join-Path $remote 'nuget.config'))) 'A starter without --sdk-source has no nuget.config.'
+    $solution = Get-Content -LiteralPath (Join-Path $remote 'Remote.slnx') -Raw
+    Assert-That (!$solution.Contains('nuget.config')) 'The solution of a starter without --sdk-source does not list nuget.config.'
 }
 
 function Test-PublicApi {

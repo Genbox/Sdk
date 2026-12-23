@@ -20,7 +20,7 @@ dotnet new genbox-app -n MyApi --web
 
 The generated `Build.cs` includes a `Solution` action. Add one for each additional `.slnx` file. Tests and benchmarks use project names that resolve to `Src/<name>/<name>.csproj`. Only the `pack` command creates packages. The Console, Web, Test, Example and Benchmark roles default to `net10.0`.
 
-Every starter has a solution, a `global.json` that pins the .NET SDK and all eight Genbox SDKs, a `nuget.config` that takes every package from nuget.org, a `Build.cs` that configures Builder, the shared `.editorconfig`, `.gitignore`, and `.gitattributes`, and the shared Rider and ReSharper settings. It has no `Src/Directory.Build.props` and no `Directory.Packages.props`. The SDK supplies the author, copyright, repository URL, and package versions.
+Every starter has a solution, a `global.json` that pins the .NET SDK and all eight Genbox SDKs, a `Build.cs` that configures Builder, the shared `.editorconfig`, `.gitignore`, and `.gitattributes`, and the shared Rider and ReSharper settings. It has no `nuget.config`, `Src/Directory.Build.props` or `Directory.Packages.props`. The SDK supplies the author, copyright, repository URL, and package versions.
 
 Pass the short name to `-n`. Files, folders, and the solution use it as given, and the SDK adds `Genbox.` to the assembly, the namespace, and the package ID: `-n MyLibrary` creates `Src/MyLibrary/MyLibrary.csproj`, which builds `Genbox.MyLibrary`. [Names](https://github.com/Genbox/Sdk/blob/main/Docs/Project-Configuration.md#names)
 
@@ -45,10 +45,10 @@ dotnet new genbox-app -n MyTool --tests true --pack true
 
 Every template also takes these options:
 
-| Option         | Sets                                                                                          |
-|----------------|-----------------------------------------------------------------------------------------------|
-| `--sdk-source` | A feed URL or an absolute folder with a local build of the SDK packages, instead of nuget.org |
-| `--no-restore` | Creates the files without restoring. Run `dotnet restore` in the repository later             |
+| Option         | Sets                                                                                           |
+|----------------|------------------------------------------------------------------------------------------------|
+| `--sdk-source` | A feed URL or an absolute folder with a local build of the SDK packages. Adds a `nuget.config` |
+| `--no-restore` | Creates the files without restoring. Run `dotnet restore` in the repository later              |
 
 The template package version determines all SDK pins. Install the matching template package to change versions. The `global.json` pins every role, so you can add projects without changing it.
 

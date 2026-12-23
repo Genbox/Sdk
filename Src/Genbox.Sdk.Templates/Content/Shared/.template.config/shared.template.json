@@ -16,7 +16,7 @@
     "sdk-source": {
       "type": "parameter",
       "datatype": "string",
-      "description": "NuGet feed URL or absolute folder that holds a local build of the Genbox.Sdk packages. Default: none, every package comes from nuget.org",
+      "description": "NuGet feed URL or absolute folder that holds a local build of the Genbox.Sdk packages. Default: none, the packages come from the NuGet sources of the machine",
       "defaultValue": "",
       "replaces": "GenboxSdkSource",
       "forms": {
@@ -124,6 +124,12 @@
           "condition": "(!benchmarks)",
           "exclude": [
             "Src/GenboxStarter.Benchmarks/**"
+          ]
+        },
+        {
+          "condition": "(!useSdkSource)",
+          "exclude": [
+            "nuget.config"
           ]
         },
         {

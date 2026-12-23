@@ -20,7 +20,9 @@
     <File Path="Build.cs" />
     <File Path="GenboxRawProjectName.sln.DotSettings" />
     <File Path="global.json" />
+    <!--#if (useSdkSource) -->
     <File Path="nuget.config" />
+    <!--#endif -->
   </Folder>
   <Project Path="Src/GenboxRawProjectName/GenboxRawProjectName.csproj" />
   <!--#if (benchmarks) -->
