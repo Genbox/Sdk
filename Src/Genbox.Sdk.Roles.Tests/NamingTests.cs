@@ -5,7 +5,7 @@ public sealed class NamingTests
     private static readonly string[] Names = ["AssemblyName", "RootNamespace", "PackageId"];
 
     [Fact]
-    public void BenchmarkProject_KeepsTheNameOfItsFile_AndSeesTheInternals()
+    public void BenchmarkProject_WithSiblingLibrary_KeepsFileNameAndSeesInternals()
     {
         using SdkRepository repository = new SdkRepository();
         string library = repository.AddProject("MyLibrary", "Library");
@@ -25,7 +25,7 @@ public sealed class NamingTests
     [Theory]
     [InlineData("MyLibrary", "Genbox.MyLibrary")]
     [InlineData("genbox.MyLibrary", "genbox.MyLibrary")]
-    public void LibraryAppliesThePublicPrefixOnce(string project, string expected)
+    public void Library_WithOrWithoutPrefix_HasPublicPrefixOnce(string project, string expected)
     {
         using SdkRepository repository = new SdkRepository();
         string path = repository.AddProject(project, "Library");

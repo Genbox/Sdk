@@ -7,7 +7,7 @@ public sealed class SwitchTests
     [Theory]
     [InlineData("Src/Directory.Build.props")]
     [InlineData(null)]
-    public void BuildDefaults_PreserveExplicitOverrides(string? propsFile)
+    public void BuildDefaults_WithExplicitOverrides_PreserveThem(string? propsFile)
     {
         using SdkRepository repository = new SdkRepository();
         const string settings = """
@@ -33,7 +33,7 @@ public sealed class SwitchTests
     [Theory]
     [InlineData("false")]
     [InlineData("true")]
-    public void Builds_DisableNuGetAudit_AndFailOnWarningsOnlyInCi(string ci)
+    public void Build_WithAndWithoutCi_DisablesNuGetAuditAndFailsOnWarningsOnlyInCi(string ci)
     {
         using SdkRepository repository = new SdkRepository();
         Evaluation evaluation = repository.Evaluate(repository.AddProject("MyTool", "Console"), ["NuGetAudit", "TreatWarningsAsErrors"], null, "-p:ContinuousIntegrationBuild=" + ci);
@@ -45,7 +45,7 @@ public sealed class SwitchTests
     [Theory]
     [InlineData("", false)]
     [InlineData("<EnableConfigureAwaitFody>true</EnableConfigureAwaitFody>", true)]
-    public void ConfigureAwaitFodyControlsContextCaptureAndCA2007(string setting, bool enabled)
+    public void ConfigureAwaitFody_EnabledOrNot_ControlsContextCaptureAndCA2007(string setting, bool enabled)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample", "Library", SdkRepository.DefaultBody + $"<PropertyGroup>{setting}</PropertyGroup>");
@@ -67,7 +67,7 @@ public sealed class SwitchTests
     [InlineData("", "false")]
     [InlineData("<RuntimeIdentifier>win-x64</RuntimeIdentifier>", "true")]
     [InlineData("<UseAppHost>true</UseAppHost>", "true")]
-    public void ConsoleTool_AppHostDependsOnRuntimeAndExplicitSetting(string setting, string expected)
+    public void ConsoleTool_WithRuntimeOrExplicitSetting_UsesAppHost(string setting, string expected)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("MyTool", "Console", $"<PropertyGroup><TargetFramework>net10.0</TargetFramework><PackAsTool>true</PackAsTool>{setting}</PropertyGroup>");
@@ -76,7 +76,7 @@ public sealed class SwitchTests
     }
 
     [Fact]
-    public void CustomWeaversLeaveReferencesAndWarningsToTheProject()
+    public void ConfigureAwaitFody_CustomWeavers_LeavesReferencesAndWarningsToProject()
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample", "Library", SdkRepository.DefaultBody + """
@@ -97,7 +97,7 @@ public sealed class SwitchTests
     [InlineData("<PackageReference Include=\"Verify.XunitV3\" Version=\"33.9.0\" />", "OpenSource")]
     [InlineData("<PackageReference Include=\"Verify\" Version=\"33.9.0\" />", "OpenSource")]
     [InlineData("<PackageReference Include=\"Verifier\" Version=\"1.0.0\" />", "")]
-    public void DirectVerifyReferenceDefaultsToOpenSourceInAnyRole(string reference, string exemption)
+    public void VerifyReference_InLibraryProject_DefaultsToOpenSource(string reference, string exemption)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample", "Library", $"<PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup>{reference}</ItemGroup>");
@@ -118,7 +118,7 @@ public sealed class SwitchTests
     [InlineData("<Verify_SponsorshipLicenseIgnored>true</Verify_SponsorshipLicenseIgnored>", null, "", "")]
     [InlineData("<Verify_SponsorshipExemption>SmallRevenue</Verify_SponsorshipExemption><Verify_SponsorshipExemptionUntil>2027-01</Verify_SponsorshipExemptionUntil>", null, "SmallRevenue", "2027-01")]
     [InlineData("<Verify_GitHubSponsorAccount>someone</Verify_GitHubSponsorAccount>", "Directory.Build.targets", "", "")]
-    public void DirectVerifyReferenceKeepsDeclaredStatus(string declaration, string? file, string exemption, string month)
+    public void VerifyReference_WithDeclaredStatus_KeepsStatus(string declaration, string? file, string exemption, string month)
     {
         using SdkRepository repository = new SdkRepository();
 
@@ -134,7 +134,7 @@ public sealed class SwitchTests
     }
 
     [Fact]
-    public void DirectoryConfigurationSetsCompilerDefaultsBeforeProjectOverrides()
+    public void DirectoryBuildProps_WithConfiguration_SetsCompilerDefaults()
     {
         using SdkRepository repository = new SdkRepository();
         repository.AddFile("Src/Directory.Build.props", """
@@ -174,7 +174,7 @@ public sealed class SwitchTests
     [Theory]
     [InlineData("Library")]
     [InlineData("SourceGenerator")]
-    public void OptionalPackagesAreEnabledIndependently(string role)
+    public void OptionalPackages_EnabledSeparately_AddOnlyTheirOwnPackage(string role)
     {
         using SdkRepository repository = new SdkRepository();
         Assert.Empty(Packages("Plain", ""));
@@ -193,7 +193,7 @@ public sealed class SwitchTests
     [InlineData("Release", null, "true", "true")]
     [InlineData("Debug", "Release", "false", "true")]
     [InlineData("Custom", null, "true", "")]
-    public void OverflowDefaultsUseEarlyConfigurationAndSourcePathsUseFinalConfiguration(string configuration, string? commandLine, string overflow, string sourcePaths)
+    public void BuildDefaults_ConfigurationSetByProject_UseEarlyValueForOverflowAndFinalForSourcePaths(string configuration, string? commandLine, string overflow, string sourcePaths)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample", "Library", SdkRepository.DefaultBody + $"<PropertyGroup><Configuration>{configuration}</Configuration></PropertyGroup>");
@@ -209,7 +209,7 @@ public sealed class SwitchTests
     [InlineData("Console", "<IsPackable>true</IsPackable>", "true")]
     [InlineData("Console", "<PackAsTool>true</PackAsTool>", "true")]
     [InlineData("Console", "<PackAsTool>true</PackAsTool><IsPackable>false</IsPackable>", "false")]
-    public void PackagingOverridesAlsoControlMinVer(string role, string setting, string expected)
+    public void MinVer_WithPackagingOverride_FollowsIsPackable(string role, string setting, string expected)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample", role, SdkRepository.DefaultBody + $"<PropertyGroup>{setting}</PropertyGroup>");
@@ -221,7 +221,7 @@ public sealed class SwitchTests
     }
 
     [Fact]
-    public void SourceDirectoryBuildProps_CanConditionOnTheRole()
+    public void SourceDirectoryBuildProps_WithRoleCondition_AppliesOnlyToThatRole()
     {
         using SdkRepository repository = new SdkRepository();
         repository.AddFile("Src/Directory.Build.props", """
@@ -243,13 +243,13 @@ public sealed class SwitchTests
     [Theory]
     [InlineData("", false)]
     [InlineData("<AllowUnsafeBlocks>true</AllowUnsafeBlocks>", true)]
-    public void UnsafeCode_SuppressesS6640(string setting, bool suppressed) => Assert.Equal(suppressed, NoWarn($"<TargetFramework>net10.0</TargetFramework>{setting}").Contains("S6640"));
+    public void UnsafeCode_AllowedOrNot_SuppressesS6640OnlyWhenAllowed(string setting, bool suppressed) => Assert.Equal(suppressed, NoWarn($"<TargetFramework>net10.0</TargetFramework>{setting}").Contains("S6640"));
 
     [Theory]
     [InlineData("<IncludeVerify>true</IncludeVerify>", "OpenSource", null)]
     [InlineData("<IncludeVerify>true</IncludeVerify><Verify_SponsorshipExemptionUntil>2027-02</Verify_SponsorshipExemptionUntil>", "OpenSource", "2027-02")]
     [InlineData("", "", "")]
-    public void VerifyAddsSetupAndDefaultsToOpenSourceUnlessDeclared(string setting, string exemption, string? month)
+    public void IncludeVerify_InTestProject_AddsSetupAndDefaultsToOpenSource(string setting, string exemption, string? month)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample.Tests", "Test", $"<PropertyGroup><TargetFramework>net10.0</TargetFramework>{setting}</PropertyGroup>");

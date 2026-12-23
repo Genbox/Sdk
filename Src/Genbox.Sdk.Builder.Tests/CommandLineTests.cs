@@ -5,7 +5,7 @@ namespace Genbox.Sdk.Builder.Tests;
 public sealed class CommandLineTests
 {
     [Fact]
-    public void ActionOptionsAndFlags()
+    public void Parse_ActionWithOptionsAndFlags_SetsEachOption()
     {
         CommandLine options = CommandLine.Parse(["--validate-release", "pack", "--configuration", "Debug", "--expected-version=1.2.3"]);
 
@@ -20,7 +20,7 @@ public sealed class CommandLineTests
     [InlineData("..")]
     [InlineData("../out")]
     [InlineData(@"..\out")]
-    public void ConfigurationCannotRedirectCleanup(string configuration) => Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(["test", "--configuration", configuration]));
+    public void Parse_ConfigurationWithPath_Throws(string configuration) => Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(["test", "--configuration", configuration]));
 
     [Theory]
     [InlineData("")]
@@ -42,21 +42,21 @@ public sealed class CommandLineTests
     [InlineData("test", "--validate-release")]
     [InlineData("build", "--expected-version", "1.0")]
     [InlineData("pack", "--group", "live")]
-    public void InvalidArguments(params string[] args) => Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(args));
+    public void Parse_InvalidArguments_Throws(params string[] args) => Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(args));
 
     [Theory]
     [InlineData("--output")]
     [InlineData("--output", "--binlog")]
     [InlineData("--output", "")]
     [InlineData("--output=  ")]
-    public void MissingAndBlankOptionValuesAreRejected(params string[] args)
+    public void Parse_MissingOrBlankOptionValue_ThrowsWithOptionName(params string[] args)
     {
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(args));
         Assert.Contains("--output needs a nonempty value", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void RepeatedProperties()
+    public void Parse_RepeatedPropertyOptions_KeepsEveryProperty()
     {
         CommandLine options = CommandLine.Parse(["--property", "A=1", "--property", "B=x=y", "--property=C="]);
 
@@ -66,7 +66,7 @@ public sealed class CommandLineTests
     }
 
     [Fact]
-    public void UpdateDefaultsToPreview()
+    public void Parse_UpdateWithoutApply_DefaultsToPreview()
     {
         Assert.Equal(CommandMode.Run, CommandLine.Parse(["update"]).Mode);
         Assert.Equal(CommandMode.Apply, CommandLine.Parse(["UPDATE", "--apply"]).Mode);

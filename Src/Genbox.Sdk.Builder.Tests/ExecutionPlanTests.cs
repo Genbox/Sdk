@@ -15,7 +15,7 @@ public sealed class ExecutionPlanTests
     ];
 
     [Fact]
-    public void BenchmarkPlanOnlyNeedsTheSelectedProject()
+    public void ValidateAll_NamedBenchmark_NeedsOnlySelectedProject()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings = [new Solution("App.slnx"), new Benchmark("App.Benchmarks.csproj"), new Benchmark("Other.Benchmarks.csproj")];
@@ -28,7 +28,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void DuplicateIdsAcrossSolutionsFailBeforePacking()
+    public void Create_DuplicatePackageIdsAcrossSolutions_ThrowsOnlyForPack()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings =
@@ -48,7 +48,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void ExplicitGroupBuildsOnlyTheSelectedTestsAndKeepsResultsSeparate()
+    public void Create_ExplicitGroup_SelectsOnlyItsTestsAndKeepsResultsSeparate()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession defaults = directory.Session("test", "--output", "results");
@@ -65,7 +65,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void GroupAndActionNamesIgnoreCaseButPreserveDeclaredPaths()
+    public void Create_NamesInOtherCasing_MatchesAndPreservesDeclaredPaths()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] steps = [new Test("One.Tests") { Group = "Live" }, new Test("Two.Tests") { Group = "LIVE" }];
@@ -81,7 +81,7 @@ public sealed class ExecutionPlanTests
     [InlineData("Live.Tests", "*.Tests")]
     [InlineData("*.Tests", "Live.*")]
     [InlineData("Live.Tests", @"Src\Live.Tests\Live.Tests.csproj")]
-    public void GroupFilteringPreservesOverlapChecksInBothDirections(string ungrouped, string grouped)
+    public void Create_TestInTwoGroups_ThrowsWithAndWithoutGroupFilter(string ungrouped, string grouped)
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("Src/Live.Tests/Live.Tests.csproj");
@@ -101,7 +101,7 @@ public sealed class ExecutionPlanTests
     [Theory]
     [InlineData("test")]
     [InlineData("pack")]
-    public void InactiveGroupsNeedNoWildcardMatches(string command)
+    public void Create_InactiveGroupWithoutMatches_IgnoresItsWildcards(string command)
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("Src/Unit.Tests/Unit.Tests.csproj");
@@ -118,7 +118,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void InactiveWildcardOnlyClaimsConventionalProjects()
+    public void Create_InactiveGroupWildcard_ClaimsOnlyConventionalProjects()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("Other/Live.Tests.csproj");
@@ -128,7 +128,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void ListExpandsEveryGroupUnlessOneIsRequested()
+    public void List_WithAndWithoutGroup_ExpandsOnlyRequestedGroups()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("Src/Cloud.Live/Cloud.Live.csproj");
@@ -144,7 +144,7 @@ public sealed class ExecutionPlanTests
     [Theory]
     [InlineData("build")]
     [InlineData("test")]
-    public void LocalRunsSkipAllPackagePrerequisites(string action)
+    public void ValidateAll_BuildOrTestCommand_SkipsPackagePrerequisites(string action)
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("App.slnx", "<Solution />");
@@ -159,7 +159,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void NamedCommandsSelectSolutionsAndKeepPackPrerequisites()
+    public void Create_NamedSolution_SelectsItAndKeepsPackPrerequisites()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings =
@@ -185,7 +185,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void NamedGroupPlanValidatesOnlyMatchingProjects()
+    public void ValidateAll_NamedTestInGroup_ChecksOnlyMatchingProjects()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("ProviderTests.csproj");
@@ -197,7 +197,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void NamedModuleStillRunsOnlyDefaultTests()
+    public void Create_NamedModule_RunsOnlyDefaultTests()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings = [new Solution("App.slnx", Package.Library("App")), .. ModuleSettings[1..]];
@@ -210,7 +210,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void NamedTestDoesNotBuildASolutionWithTheSameName()
+    public void Create_NamedTestSharingSolutionName_DoesNotBuildSolution()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] actions = [new Solution("Kit.slnx"), new Test("Smoke/Kit.csproj")];
@@ -222,7 +222,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void OnlySelectedTasksExpandWildcards()
+    public void Create_WildcardWithoutMatches_ThrowsOnlyForSelectedTask()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings = [new Solution("App.slnx"), new Benchmark("*.Missing")];
@@ -238,7 +238,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void PackValidationChecksTheModuleInputsAndSmokeTest()
+    public void ValidateAll_MissingModuleInputs_ReportsInputsAndSmokeTest()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session(ModuleSettings, "pack");
@@ -253,7 +253,7 @@ public sealed class ExecutionPlanTests
     [InlineData("build", "Prepare", "Build")]
     [InlineData("TEST", "Prepare", "Build", "Test")]
     [InlineData("pack", "Prepare", "Build", "Test", "Pack")]
-    public void PlanIncludesOnlyRequiredStages(string target, params string[] expected)
+    public void Create_ForEachCommand_IncludesOnlyRequiredStages(string target, params string[] expected)
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings = [new Solution("App.slnx", Package.Library("App")), new Test("Tests"), new Benchmark("Benchmarks")];
@@ -266,7 +266,7 @@ public sealed class ExecutionPlanTests
     [InlineData("build", "--name", "Tests")]
     [InlineData("test", "--name", "App")]
     [InlineData("test", "--group", "docker", "--name", "ProviderTests")]
-    public void RejectsSelectionsWithoutMatchingActions(params string[] args)
+    public void Create_SelectionWithoutMatchingActions_Throws(params string[] args)
     {
         using TestDirectory directory = new TestDirectory();
         Assert.Throws<InvalidOperationException>(() =>
@@ -276,7 +276,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void SelectedGroupIgnoresUnmatchedPatternsInEveryOtherGroup()
+    public void Create_SelectedGroup_IgnoresUnmatchedPatternsInOtherGroups()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("Src/Storage.Live/Storage.Live.csproj");
@@ -292,7 +292,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void SolutionAloneBuildsButCannotPack()
+    public void Create_SolutionWithoutPackages_ThrowsOnlyForPack()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings = [new Solution("App.slnx")];
@@ -307,7 +307,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void StagesOnlyIncludeSelectedWork()
+    public void Create_WithSelectedWork_IncludesOnlyItsStages()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession named = directory.Session(ModuleSettings, "test", "--name", "Tests", "--binlog");
@@ -325,7 +325,7 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
-    public void ValidationReportsMissingInputsAcrossStagesBeforePreparingOutputs()
+    public void ValidateAll_MissingInputsInSeveralStages_ReportsAllBeforePreparingOutputs()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("pack");

@@ -23,7 +23,7 @@ public sealed class PackOutputsTests : IDisposable
     }
 
     [Fact]
-    public void ChecksBothDestinationsBeforePreparingEitherReplacement()
+    public void Commit_OneUnmanagedDestination_ThrowsBeforePreparingEitherReplacement()
     {
         using BuildSession session = _directory.Session(Both, "pack", "--output", "out");
         using PackOutputs outputs = new PackOutputs(session);
@@ -35,7 +35,7 @@ public sealed class PackOutputsTests : IDisposable
     }
 
     [Fact]
-    public void FailedReplacementRestoresBothPreviousOutputs()
+    public void Commit_FailedReplacement_RestoresBothPreviousOutputs()
     {
         SeedOutputs();
         using BuildSession session = _directory.Session(Both, "pack", "--output", "out");
@@ -54,7 +54,7 @@ public sealed class PackOutputsTests : IDisposable
     }
 
     [Fact]
-    public void PackWorkStaysOutOfBothFeedsAndIsRemovedTogether()
+    public void Commit_WithPackWork_KeepsItOutOfBothFeedsAndRemovesIt()
     {
         using BuildSession session = _directory.Session(Both, "pack", "--output", "out");
 
@@ -75,7 +75,7 @@ public sealed class PackOutputsTests : IDisposable
     [Theory]
     [InlineData("Lib", "packages")]
     [InlineData("Shell", "powershell")]
-    public void RefusesToReplaceAnUnmanagedDirectory(string name, string folder)
+    public void Commit_UnmanagedDirectory_ThrowsAndKeepsItsFiles(string name, string folder)
     {
         using BuildSession session = Session(name);
         string original = _directory.Write($"out/{folder}/user.txt", "keep");
@@ -89,7 +89,7 @@ public sealed class PackOutputsTests : IDisposable
     [Theory]
     [InlineData("Lib", "packages", "powershell")]
     [InlineData("Shell", "powershell", "packages")]
-    public void SuccessfulPackRetiresUnselectedManagedOutputs(string name, string selected, string stale)
+    public void Commit_NamedPack_RetiresUnselectedManagedOutputs(string name, string selected, string stale)
     {
         SeedOutputs();
         using BuildSession session = Session(name);

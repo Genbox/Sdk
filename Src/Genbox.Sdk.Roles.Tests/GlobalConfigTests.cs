@@ -6,7 +6,7 @@ public sealed class GlobalConfigTests
     private static readonly Lazy<DiagnosticCatalog> Catalog = new Lazy<DiagnosticCatalog>();
 
     [Fact]
-    public void DiagnosticSettingsAreConsistent()
+    public void Validate_ShippedGlobalConfigs_AreConsistent()
     {
         string src = Path.Combine(SdkRepository.Checkout, "Src");
         IEnumerable<string> directories = Directory.EnumerateDirectories(src, "Genbox.Sdk.*").Select(path => Path.Combine(path, "Sdk")).Where(Directory.Exists);

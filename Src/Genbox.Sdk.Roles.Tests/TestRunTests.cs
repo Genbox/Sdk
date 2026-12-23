@@ -5,7 +5,7 @@ namespace Genbox.Sdk.Roles.Tests;
 public sealed class TestRunTests
 {
     [Fact]
-    public void GitHubActionsEnablesWarningsAndLeavesCollectionToBuilder()
+    public void TestProject_OnGitHubActions_FailsOnWarningsAndLeavesCollectionToBuilder()
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample.Tests", "Test");
@@ -36,7 +36,7 @@ public sealed class TestRunTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void GitHubActionsRespectsCiOptOut(bool useLocalProps)
+    public void TestProject_OnGitHubActionsWithCiOptOut_DoesNotFailOnWarnings(bool useLocalProps)
     {
         using SdkRepository repository = new SdkRepository();
         if (useLocalProps)
@@ -51,7 +51,7 @@ public sealed class TestRunTests
     }
 
     [Fact]
-    public void ProjectTestConfigReplacesSdkDefaultOnCi()
+    public void TestConfig_InProjectOnCi_ReplacesSdkDefault()
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample.Tests", "Test");
@@ -62,7 +62,7 @@ public sealed class TestRunTests
     }
 
     [Fact]
-    public void TestsReferenceTheMultiTargetLibraryAndKeepTheirOwnFramework()
+    public void TestProject_WithMultiTargetLibrary_ReferencesItAndKeepsOwnFramework()
     {
         using SdkRepository repository = new SdkRepository();
         string library = repository.AddProject("Sample", "Library", "<PropertyGroup><TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks></PropertyGroup>");

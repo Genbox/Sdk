@@ -48,7 +48,7 @@ public sealed class PackageTests : IDisposable
     [InlineData("2.0.0", "1.0.0", false)]
     [InlineData("1.2.3", "1.2.3-rc.2", false)]
     [InlineData("[1.2.3-rc.1,1.2.3)", "1.2.3-rc.2", true)]
-    public void ChecksEveryDependencyGroupAgainstStagedVersions(string range, string version, bool valid)
+    public void Collect_DependencyOnStagedPackage_ChecksEveryGroupAgainstStagedVersion(string range, string version, bool valid)
     {
         AddPackage("App", dependencies: $"""
                                          <dependencies>
@@ -77,7 +77,7 @@ public sealed class PackageTests : IDisposable
     [Theory]
     [InlineData("bad id")]
     [InlineData("Tools..Helpers")]
-    public void InvalidPackageIdsFailEvenWithoutReleaseValidation(string id)
+    public void Collect_InvalidPackageIdWithoutReleaseValidation_Throws(string id)
     {
         AddPackage(id, true);
         using BuildSession session = PackSession();
@@ -86,7 +86,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void LibrariesRequireMatchingSymbols()
+    public void Collect_LibraryWithoutSymbols_Throws()
     {
         AddPackage("Lib");
         using BuildSession session = PackSession([Package.Library("Lib")]);
@@ -95,7 +95,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void LibraryRequiresPushedSourcesSymbolsAndDocumentation()
+    public void Validation_LibraryRelease_RequiresPushedSourcesSymbolsAndDocumentation()
     {
         Package[] policy = [Package.Library("Lib"), Package.Tool("Tool")];
         using BuildSession session = PackSession(policy, "--validate-release");
@@ -105,7 +105,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void MixedPackageSetChecksEachDeclaration()
+    public void Collect_MixedPackageSet_ChecksEachDeclaration()
     {
         Package[] policy = [Package.Library("Corp.Lib"), Package.Tool("Corp.Tool"), Package.SourceGenerator("Corp.Generator")];
         AddPackage("Corp.Lib", true);
@@ -129,7 +129,7 @@ public sealed class PackageTests : IDisposable
     [InlineData("Lib", "Useful library", " ; , ; ", "tags")]
     [InlineData("Lib", "Useful library", "TODO", "tags")]
     [InlineData("Lib", "Useful library", "", "tags")]
-    public void OnlyReleaseVerificationRejectsPlaceholderMetadata(string id, string description, string tags, string field)
+    public void Collect_PlaceholderMetadata_ThrowsOnlyForRelease(string id, string description, string tags, string field)
     {
         Package[] policy = [Package.Tool(id)];
         AddPackage(id, description: description, tags: tags);
@@ -143,14 +143,14 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void PackageIdLengthIsLimitedToOneHundredCharacters()
+    public void IsValidId_LongId_AllowsAtMostOneHundredCharacters()
     {
         Assert.True(PackageMetadata.IsValidId(new string('a', 100)));
         Assert.False(PackageMetadata.IsValidId(new string('a', 101)));
     }
 
     [Fact]
-    public void PrivateLibrariesRequireSymbolsAndDocumentationWithoutSourceLink()
+    public void Validation_PrivateLibrary_RequiresSymbolsAndDocumentationWithoutSourceLink()
     {
         Package[] policy = [Package.PrivateLibrary("Lib")];
         Assert.True(policy[0].Validation.RequiresSymbols);
@@ -164,7 +164,7 @@ public sealed class PackageTests : IDisposable
     [Theory]
     [InlineData("analyzers/dotnet/Microsoft.CodeAnalysis.dll")]
     [InlineData("analyzers/dotnet/roslyn4.14/cs/microsoft.codeanalysis.csharp.dll")]
-    public void RejectsCompilerAssembliesBundledWithGenerators(string file)
+    public void Collect_GeneratorWithCompilerAssembly_Throws(string file)
     {
         AddPackage("Lib", asset: file);
         using BuildSession session = PackSession([Package.SourceGenerator("Lib")]);
@@ -174,7 +174,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void RejectsDuplicatePackageIdsEvenUnderDifferentFileNames()
+    public void Collect_DuplicateIdsUnderDifferentFileNames_Throws()
     {
         AddPackage("Lib", true);
         AddPackage("LIB", true, fileName: "Another.1.2.3");
@@ -184,7 +184,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void RejectsLegacySymbolsWithSnupkgAdvice()
+    public void Collect_LegacySymbols_ThrowsWithSnupkgAdvice()
     {
         AddPackage("Lib");
         using BuildSession session = PackSession();
@@ -196,7 +196,7 @@ public sealed class PackageTests : IDisposable
     [Theory]
     [InlineData("bad", "1.0.0")]
     [InlineData("1.0.0", "[bad]")]
-    public void RejectsMalformedNuGetVersions(string version, string range)
+    public void Collect_MalformedNuGetVersion_Throws(string version, string range)
     {
         AddPackage("App", version: version, dependencies: $"""<dependencies><dependency id="External" version="{range}" /></dependencies>""");
         using BuildSession session = PackSession();
@@ -205,7 +205,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void RejectsOrphanSymbols()
+    public void Collect_OrphanSymbols_Throws()
     {
         AddPackage("Lib", true);
         using BuildSession session = PackSession([Package.Library("Lib")]);
@@ -216,7 +216,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void RejectsUnexpectedVersions()
+    public void Collect_UnexpectedVersion_Throws()
     {
         AddPackage("Lib");
         using BuildSession session = PackSession(null, "--expected-version", "2.0.0");
@@ -226,7 +226,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void ReleaseAllowsPlaceholderWordsInMeaningfulMetadata()
+    public void Read_ReleaseWithPlaceholderWordsInMeaningfulMetadata_AcceptsPackage()
     {
         Package[] policy = [Package.PrivateLibrary("Genbox.ToDo.Tools-2_0")];
         AddPackage("Genbox.ToDo.Tools-2_0", true, description: "Parses a user's TODO lists, including CSV and XML.", tags: "todo-list;project management");
@@ -237,7 +237,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void ReleaseValidationReportsEachFailedRule()
+    public void Collect_ReleaseWithFailedRule_ReportsRule()
     {
         Package[] policy = [Package.Tool("Lib")];
         AddPackage("Lib", asset: "content/Lib.txt");
@@ -249,7 +249,7 @@ public sealed class PackageTests : IDisposable
 
     [Theory]
     [MemberData(nameof(IdentityPolicies))]
-    public void ValidatesActualIdentitiesFromTheManifest(Package[] policy, string expected)
+    public void Collect_FileNameDiffersFromManifest_ValidatesManifestIdentity(Package[] policy, string expected)
     {
         AddPackage("Lib", fileName: "Other.1.2.3");
         using BuildSession session = PackSession(policy);

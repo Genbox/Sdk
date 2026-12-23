@@ -6,7 +6,7 @@ namespace Genbox.Sdk.Builder.Tests;
 public sealed class ReleaseSourcesTests
 {
     [Fact]
-    public void GitCountsOnlyChangedSourcesIncludingRenamesAndUntrackedFiles()
+    public void Check_RenamedAndUntrackedFiles_CountsOnlyChangedSources()
     {
         using TestRepository repository = new TestRepository();
         repository.Git("config", "status.renames", "true");

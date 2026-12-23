@@ -5,7 +5,7 @@ namespace Genbox.Sdk.Roles.Tests;
 public sealed class RolePackagingTests
 {
     [Fact]
-    public void MissingRepositoryReadmeLeavesThePackageWithoutAReadme()
+    public void Pack_WithoutRepositoryReadme_LeavesReadmeOut()
     {
         using SdkRepository repository = new SdkRepository();
         string library = repository.AddProject("Sample", "Library");
@@ -17,7 +17,7 @@ public sealed class RolePackagingTests
     [InlineData("", "README.md", "# Repository")]
     [InlineData("<PackageReadmeSource>Guide.md</PackageReadmeSource>", "Guide.md", "# Project")]
     [InlineData("<PackageReadmeSource>Guide.md</PackageReadmeSource><PackageReadmeFile>docs/README.md</PackageReadmeFile>", "docs/README.md", "# Project")]
-    public void PackageReadmeUsesConfiguredSourceAndDestination(string settings, string destination, string expected)
+    public void Pack_WithReadmeSettings_UsesConfiguredSourceAndDestination(string settings, string destination, string expected)
     {
         using SdkRepository repository = new SdkRepository();
         repository.AddFile("README.md", "# Repository");

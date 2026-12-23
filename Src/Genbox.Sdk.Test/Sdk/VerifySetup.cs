@@ -13,5 +13,5 @@ public sealed class VerifyChecksTests
 
     // Fails when the repository lacks the Git and editor rules that Verify needs for its snapshot files.
     [Xunit.Fact]
-    public System.Threading.Tasks.Task VerifyConventions() => VerifyChecks.Run();
+    public System.Threading.Tasks.Task Run_RepositorySnapshotRules_FollowVerifyConventions() => VerifyChecks.Run();
 }

@@ -7,7 +7,7 @@ public sealed class PublishTests
 {
     // A module of a multi-targeted project reads the TargetFileName and PackageId of the framework it publishes.
     [Fact]
-    public void PublishReturnsTheSelectedFrameworkProperties()
+    public void Publish_MultiTargetedProject_ReturnsSelectedFrameworkProperties()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("NuGet.Config", "<configuration><packageSources><clear /></packageSources></configuration>");

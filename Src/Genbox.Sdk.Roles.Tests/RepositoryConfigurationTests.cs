@@ -5,7 +5,7 @@ public sealed class RepositoryConfigurationTests
     private const string CoverageExclusion = "System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute";
 
     [Fact]
-    public void CommandLineCustomAfterDirectoryBuildPropsPreservesSdkDefaults()
+    public void CustomAfterDirectoryBuildProps_FromCommandLine_PreservesSdkDefaults()
     {
         using SdkRepository repository = new SdkRepository();
         string custom = repository.AddFile("Custom.props", "<Project><PropertyGroup><AssemblyNamePrefix>Example.</AssemblyNamePrefix></PropertyGroup></Project>");
@@ -21,7 +21,7 @@ public sealed class RepositoryConfigurationTests
     }
 
     [Fact]
-    public void ExistingCoverageExclusionIsNotDuplicated()
+    public void CoverageExclusion_AlreadyDeclared_IsNotDuplicated()
     {
         using SdkRepository repository = new SdkRepository();
         repository.AddFile("Src/Directory.Build.props", $"""<Project><ItemGroup><AssemblyAttribute Include="{CoverageExclusion}" /></ItemGroup></Project>""");
@@ -32,7 +32,7 @@ public sealed class RepositoryConfigurationTests
     }
 
     [Fact]
-    public void ExplicitFrameworksPreventTheDefaultFramework()
+    public void TargetFramework_SetExplicitly_PreventsDefaultFramework()
     {
         using SdkRepository repository = new SdkRepository();
         string single = repository.AddProject("Single", "Console", "<PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>");
@@ -47,7 +47,7 @@ public sealed class RepositoryConfigurationTests
     [Theory]
     [InlineData("Src/Directory.Build.props")]
     [InlineData(null)]
-    public void ExplicitShortNamesArePreserved(string? propsFile)
+    public void AssemblyName_ExplicitShortName_IsPreserved(string? propsFile)
     {
         using SdkRepository repository = new SdkRepository();
         const string names = "<PropertyGroup><AssemblyName>Sample</AssemblyName><RootNamespace>Sample</RootNamespace></PropertyGroup>";
@@ -62,7 +62,7 @@ public sealed class RepositoryConfigurationTests
     }
 
     [Fact]
-    public void GeneratedReferencesCanBeDisabledIndependently()
+    public void GeneratedReferences_DisabledBySwitch_AreOmitted()
     {
         using SdkRepository repository = new SdkRepository();
         string library = repository.AddProject("Sample", "Library");
@@ -75,7 +75,7 @@ public sealed class RepositoryConfigurationTests
     }
 
     [Fact]
-    public void LocalFilesApplyInOrderAndLateTargetsCanChangeReferences()
+    public void LocalFiles_PropsProjectAndTargets_ApplyInOrder()
     {
         using SdkRepository repository = new SdkRepository();
         repository.AddFile("Src/Directory.Build.props", "<Project><PropertyGroup><Order>Shared</Order><AssemblyNamePrefix>Example.</AssemblyNamePrefix></PropertyGroup></Project>");
@@ -102,7 +102,7 @@ public sealed class RepositoryConfigurationTests
     [Theory]
     [InlineData("Console", "Custom.My-App")]
     [InlineData("Benchmark", "My-App")]
-    public void LocalNamingRunsBeforeDotNetDefaults(string role, string expectedAssembly)
+    public void LocalProps_WithNamingAndDefaults_RunBeforeDotNetDefaults(string role, string expectedAssembly)
     {
         using SdkRepository repository = new SdkRepository();
         repository.AddFile("Src/Directory.Build.props", """
@@ -126,7 +126,7 @@ public sealed class RepositoryConfigurationTests
     }
 
     [Fact]
-    public void PrivateAssetsAreExplicitPerReference()
+    public void PackageReference_FromProjectOrSdk_KeepsItsOwnPrivateAssets()
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample", "Library", SdkRepository.DefaultBody + """
@@ -148,7 +148,7 @@ public sealed class RepositoryConfigurationTests
     }
 
     [Fact]
-    public void RoleCannotChangeAfterLoadingDefaults()
+    public void SdkRole_ChangedByProject_FailsBuild()
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample", "Console", SdkRepository.DefaultBody + "<PropertyGroup><SdkRole>Library</SdkRole></PropertyGroup>");
@@ -166,7 +166,7 @@ public sealed class RepositoryConfigurationTests
     [InlineData("SourceGenerator", "netstandard2.0", "Library", true, false, false)]
     [InlineData("Test", "net10.0", "Exe", false, true, true)]
     [InlineData("Web", "net10.0", "Exe", false, false, false)]
-    public void RoleDefaults(string role, string framework, string output, bool packable, bool hasRoleConfig, bool excludedFromCoverage)
+    public void Role_WithEmptyProject_HasExpectedDefaults(string role, string framework, string output, bool packable, bool hasRoleConfig, bool excludedFromCoverage)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Standalone", role, "");
@@ -197,7 +197,7 @@ public sealed class RepositoryConfigurationTests
     }
 
     [Fact]
-    public void StandardCentralPackageFileOptsInAndSuppliesVersions()
+    public void CentralPackageFile_InRepositoryRoot_OptsInAndSuppliesVersions()
     {
         using SdkRepository repository = new SdkRepository();
         repository.AddFile("Directory.Packages.props", """<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include="MinVer" Version="1.2.3" /></ItemGroup></Project>""");

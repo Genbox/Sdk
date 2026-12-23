@@ -10,7 +10,7 @@ public sealed class SourceGeneratorTests
     [InlineData("Build", "<TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>")]
     [InlineData("Pack", "<TargetFramework>netstandard2.1</TargetFramework>")]
     [InlineData("Pack", "<TargetFrameworks>netstandard2.0</TargetFrameworks>")]
-    public void BuildAndPackRequireNetStandard20(string target, string settings)
+    public void BuildAndPack_WithoutTargetFrameworkNetStandard20_Fail(string target, string settings)
     {
         using SdkRepository repository = new SdkRepository();
         string generator = repository.AddProject("Sample", "SourceGenerator", $"<PropertyGroup>{settings}</PropertyGroup>");
@@ -21,7 +21,7 @@ public sealed class SourceGeneratorTests
     }
 
     [Fact]
-    public void CompanionAssemblyKeepsFrameworkDependencyGroupsUnlessOverridden()
+    public void SuppressDependencies_DevelopmentDependencyDisabled_IsFalseUnlessOverridden()
     {
         using SdkRepository repository = new SdkRepository();
         string generator = repository.AddProject("Sample", "SourceGenerator", "<PropertyGroup><DevelopmentDependency>false</DevelopmentDependency></PropertyGroup>");
@@ -35,7 +35,7 @@ public sealed class SourceGeneratorTests
     }
 
     [Fact]
-    public void DisablingAnalyzerChecksKeepsTheCompiler()
+    public void IncludeAnalyzers_Disabled_KeepsCompilerReference()
     {
         using SdkRepository repository = new SdkRepository();
         string generator = repository.AddProject("Sample", "SourceGenerator", "<PropertyGroup><IncludeAnalyzers>false</IncludeAnalyzers></PropertyGroup>");
@@ -48,7 +48,7 @@ public sealed class SourceGeneratorTests
     }
 
     [Fact]
-    public void EmptyProjectDefaultsToAPackableRoslynComponent()
+    public void SourceGenerator_EmptyProject_IsPackableRoslynComponent()
     {
         using SdkRepository repository = new SdkRepository();
         string generator = repository.AddProject("Sample", "SourceGenerator", "");
@@ -71,7 +71,7 @@ public sealed class SourceGeneratorTests
     }
 
     [Fact]
-    public void ExplicitAnalyzerCanAlsoReferenceTheGeneratorAssembly()
+    public void TestProject_ExplicitAnalyzerReference_CanAlsoReferenceGeneratorAssembly()
     {
         using SdkRepository repository = new SdkRepository();
         string generator = repository.AddProject("Sample", "SourceGenerator", "");
@@ -91,7 +91,7 @@ public sealed class SourceGeneratorTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void PackIncludesTheGeneratorAndAnyAdjacentPdb(bool symbols)
+    public void Pack_WithOrWithoutPdb_IncludesGeneratorAndAdjacentPdb(bool symbols)
     {
         using SdkRepository repository = new SdkRepository();
         string generator = repository.AddProject("Sample", "SourceGenerator", "");
@@ -109,7 +109,7 @@ public sealed class SourceGeneratorTests
     }
 
     [Fact]
-    public void RepositoryCanSetCompilerVersionAndDisablePackaging()
+    public void SourceGenerator_WithRepositorySettings_UsesCompilerVersionAndDisablesPackaging()
     {
         using SdkRepository repository = new SdkRepository();
         repository.AddFile("Src/Directory.Build.props", """

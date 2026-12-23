@@ -11,7 +11,7 @@ public sealed class ManagedFilesTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ApplyInstallsExactSharedBytesIncludingGlobalJson(bool existing)
+    public void Run_WithApply_InstallsExactSharedBytes(bool existing)
     {
         using TestRepository repository = new TestRepository();
         if (existing)
@@ -35,7 +35,7 @@ public sealed class ManagedFilesTests
     }
 
     [Fact]
-    public void ApplyProtectsStagedUntrackedAndIgnoredFilesBeforeWritingAnything()
+    public void Run_StagedUntrackedOrIgnoredTargets_ThrowsBeforeWritingAnything()
     {
         using TestRepository repository = new TestRepository();
         repository.Files.Write(".gitignore", ".gitattributes\n");
@@ -55,7 +55,7 @@ public sealed class ManagedFilesTests
     }
 
     [Fact]
-    public void GitStatusPreservesPathsAndOnlyIncludesIgnoredFilesOnRequest()
+    public void GitChanges_RenamedAndIgnoredFiles_PreservesPathsAndIncludesIgnoredOnRequest()
     {
         using TestRepository repository = new TestRepository();
         repository.Files.Write(".gitignore", "ignored.txt\n");
@@ -69,7 +69,7 @@ public sealed class ManagedFilesTests
     }
 
     [Fact]
-    public void GlobalJsonPinsEverySdkToTheRunningBuilder()
+    public void SharedFiles_GlobalJson_PinsEverySdkToRunningBuilder()
     {
         byte[] bytes = Assert.Single(RepositoryUpdater.SharedFiles, file => file.RelativePath == "global.json").Updated;
         Assert.Equal(BuildFiles.Resource("Managed/global.json"), bytes);
@@ -88,7 +88,7 @@ public sealed class ManagedFilesTests
     }
 
     [Fact]
-    public void UpdateWritesTheRiderSettingsOfEveryRootSolution()
+    public void Run_WithSeveralSolutions_WritesRiderSettingsOfEveryRootSolution()
     {
         using TestRepository repository = new TestRepository();
         repository.Files.Write("New.slnx");

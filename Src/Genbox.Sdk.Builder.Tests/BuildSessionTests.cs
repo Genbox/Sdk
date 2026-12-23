@@ -7,7 +7,7 @@ namespace Genbox.Sdk.Builder.Tests;
 public sealed class BuildSessionTests
 {
     [Fact]
-    public void BuildScriptDirectoryOwnsOutputAndLocksEvenInNestedCheckout()
+    public void Prepare_BuildScriptInNestedCheckout_KeepsOutputAndLocksInScriptDirectory()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write(".git/HEAD");
@@ -22,7 +22,7 @@ public sealed class BuildSessionTests
     }
 
     [Fact]
-    public void CommandLineOverridesDefaultsAndSetsProperties()
+    public void Constructor_WithCommandLineOptions_OverridesDefaultsAndSetsProperties()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings = [new Solution("App.slnx")];
@@ -39,7 +39,7 @@ public sealed class BuildSessionTests
     }
 
     [Fact]
-    public void DisposingAfterOutputLockFailureReleasesWorkspaceLock()
+    public void Dispose_AfterOutputLockFailure_ReleasesWorkspaceLock()
     {
         using TestDirectory directory = new TestDirectory();
 
@@ -55,7 +55,7 @@ public sealed class BuildSessionTests
     }
 
     [Fact]
-    public void DisposingSessionReleasesWorkspaceAndOutputLocks()
+    public void Dispose_AfterPrepare_ReleasesWorkspaceAndOutputLocks()
     {
         using TestDirectory directory = new TestDirectory();
 
@@ -71,7 +71,7 @@ public sealed class BuildSessionTests
     }
 
     [Fact]
-    public void ExplicitCiPropertyOverridesTheFlagRegardlessOfCasing()
+    public void Constructor_ExplicitCiPropertyInOtherCasing_OverridesFlag()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("test", "--continuous-integration", "--property", "continuousintegrationbuild=false", "--property", "restorelockedmode=false");

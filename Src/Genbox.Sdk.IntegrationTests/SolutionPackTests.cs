@@ -8,7 +8,7 @@ namespace Genbox.Sdk.Builder.Tests;
 public sealed class SolutionPackTests
 {
     [Fact]
-    public void MissingSdkPackagingReportsTheProjectRequirement()
+    public void Execute_ProjectWithoutSdkPackaging_ReportsRequirement()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("NuGet.Config", "<configuration><packageSources><clear /></packageSources></configuration>");
@@ -21,7 +21,7 @@ public sealed class SolutionPackTests
     }
 
     [Fact]
-    public void MultipleSolutionsPackOneSetWithDistinctOwners()
+    public void Execute_MultipleSolutions_PacksOneSetWithDistinctOwners()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("NuGet.Config", "<configuration><packageSources><clear /></packageSources></configuration>");
@@ -65,7 +65,7 @@ public sealed class SolutionPackTests
     [Theory]
     [InlineData("", true)]
     [InlineData("PrivateAssets=\"all\"", false)]
-    public void PackChecksOnlyProjectDependenciesInTheManifest(string metadata, bool missing)
+    public void Execute_ProjectReference_ChecksOnlyDependenciesInManifest(string metadata, bool missing)
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("NuGet.Config", "<configuration><packageSources><clear /></packageSources></configuration>");
@@ -119,7 +119,7 @@ public sealed class SolutionPackTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SolutionPackingChecksOnlyTheProducersSelectedByMSBuild(bool customTargets)
+    public void Execute_SolutionConfigurationMapping_ChecksOnlyProducersSelectedByMSBuild(bool customTargets)
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("NuGet.Config", "<configuration><packageSources><clear /></packageSources></configuration>");

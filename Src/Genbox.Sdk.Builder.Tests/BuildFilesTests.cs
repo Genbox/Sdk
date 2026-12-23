@@ -7,7 +7,7 @@ public sealed class BuildFilesTests
 {
     // Starting a process by name on Windows appends only .exe, so a pwsh.cmd shim would pass validation and then fail to start.
     [Fact]
-    public void FindCommandFindsOnlyWhatAProcessStartRuns()
+    public void FindCommand_WithShimsAndExecutables_FindsOnlyWhatProcessStartRuns()
     {
         using TestDirectory directory = new TestDirectory();
         string shims = Path.GetDirectoryName(directory.Write("shims/pwsh.cmd"))!;

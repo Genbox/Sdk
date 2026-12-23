@@ -5,7 +5,7 @@ namespace Genbox.Sdk.Builder.Tests;
 public sealed class ProcessRunnerTests
 {
     [Fact]
-    public void CaptureKeepsStandardErrorOutOfStandardOutput()
+    public void Capture_WithStandardError_ReturnsOnlyStandardOutput()
     {
         ProcessRunner runner = new ProcessRunner();
         (string shell, string[] arguments) = Shell("echo warning 1>&2 & echo 42", "echo warning >&2; echo 42");
@@ -18,7 +18,7 @@ public sealed class ProcessRunnerTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void DiagnosticsNeverMaskANonzeroExitCode(bool capture)
+    public void Run_DiagnosticsWithNonzeroExitCode_ThrowsWithExitCode(bool capture)
     {
         ProcessRunner runner = new ProcessRunner();
         (string shell, string[] arguments) = Shell("echo Api.txt(1,1): error RS0017: removed & exit /b 1", "echo 'Api.txt(1,1): error RS0017: removed'; exit 1");
@@ -31,7 +31,7 @@ public sealed class ProcessRunnerTests
     }
 
     [Fact]
-    public void FailedCaptureReportsStandardOutputDiagnostics()
+    public void Capture_FailedProcess_ReportsStandardOutputDiagnostics()
     {
         List<string> observed = new List<string>();
         ProcessRunner runner = new ProcessRunner(observed.Add);

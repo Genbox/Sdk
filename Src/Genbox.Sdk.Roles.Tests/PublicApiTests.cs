@@ -11,7 +11,7 @@ public sealed class PublicApiTests
     [Theory]
     [InlineData("<IsPackable>false</IsPackable>", true)]
     [InlineData("<IncludeAnalyzers>false</IncludeAnalyzers>", false)]
-    public void LibraryTrackingRequiresPackagingAndAnalyzers(string setting, bool otherAnalyzers)
+    public void Library_WithoutPackagingOrAnalyzers_IsNotTracked(string setting, bool otherAnalyzers)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("MyLibrary", "Library", SdkRepository.DefaultBody + $"<PropertyGroup>{setting}</PropertyGroup>");
@@ -55,7 +55,7 @@ public sealed class PublicApiTests
     }
 
     [Fact]
-    public void LocalTargetsCanDisableTrackingButKeepDocumentationAndOtherAnalyzers()
+    public void Library_TrackingDisabledInLocalTargets_KeepsDocumentationAndOtherAnalyzers()
     {
         using SdkRepository repository = new SdkRepository();
         repository.AddFile("Src/Directory.Build.targets", "<Project><PropertyGroup><EnablePublicApiTracking>false</EnablePublicApiTracking></PropertyGroup></Project>");

@@ -12,7 +12,7 @@ public sealed class DotNetServiceTests
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public void BenchmarkLoggingDoesNotForceSeparateBuild(bool ci, bool binlog)
+    public void Options_BenchmarkInOrOutsideCi_BuildsSeparatelyOnlyInCi(bool ci, bool binlog)
     {
         using TestDirectory directory = new TestDirectory();
         List<string> args = ["benchmark", "--property", "Flavor=custom"];
@@ -45,7 +45,7 @@ public sealed class DotNetServiceTests
     }
 
     [Fact]
-    public void BinaryLogsAreDistinctForMatchingFileNamesAndDifferentFrameworks()
+    public void Build_MatchingFileNamesOrDifferentFrameworks_WritesDistinctBinaryLogs()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("build", "--binlog");
@@ -64,7 +64,7 @@ public sealed class DotNetServiceTests
     [Theory]
     [InlineData(false, "pack", "--validate-release", "--continuous-integration")]
     [InlineData(true, "pack", "--validate-release", "--continuous-integration", "--binlog")]
-    public void BinaryLogsRequireExplicitOptIn(bool enabled, params string[] args)
+    public void Build_WithAndWithoutBinlog_WritesBinaryLogsOnlyOnOptIn(bool enabled, params string[] args)
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session(args);
@@ -82,7 +82,7 @@ public sealed class DotNetServiceTests
     }
 
     [Fact]
-    public void BuildRetriesFailuresAndUsesPlatformPathCasing()
+    public void Build_AfterFailure_RetriesAndUsesPlatformPathCasing()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("build", "--continuous-integration");
@@ -105,7 +105,7 @@ public sealed class DotNetServiceTests
     }
 
     [Fact]
-    public void BuildReusesOnlyMatchingRequests()
+    public void Build_RepeatedRequests_ReusesOnlyMatchingBuilds()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("pack");
@@ -125,7 +125,7 @@ public sealed class DotNetServiceTests
     [Theory]
     [InlineData(false, "test")]
     [InlineData(true, "pack", "--continuous-integration", "--coverage")]
-    public void CoverageIsExplicitAndOnlyPassedToTests(bool enabled, params string[] args)
+    public void TestAll_WithAndWithoutCoverage_PassesCoverageOnlyToTestsOnOptIn(bool enabled, params string[] args)
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session(args);
@@ -142,7 +142,7 @@ public sealed class DotNetServiceTests
     }
 
     [Fact]
-    public void InterleavedCiBenchmarksBuildEachProjectOnce()
+    public void Options_InterleavedCiBenchmarks_BuildsEachProjectOnce()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] steps = [new Benchmark("A"), new Benchmark("B"), new Benchmark("A") { Name = "Again" }];
@@ -158,7 +158,7 @@ public sealed class DotNetServiceTests
     }
 
     [Fact]
-    public void NamedBenchmarkRunsShareOneBuild()
+    public void Options_NamedRunsOfOneBenchmark_ShareOneBuild()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] steps = [new Benchmark("Bench"), new Benchmark("Bench") { Name = "Comparison" }];
@@ -176,12 +176,12 @@ public sealed class DotNetServiceTests
     }
 
     [Fact]
-    public void PropertyEscapesMsBuildSeparatorsAndPercentSigns() => Assert.Equal("--property:P=100%25 complete%3Ba%2Cb", DotNetService.Property("P", "100% complete;a,b"));
+    public void Property_WithSeparatorsAndPercentSigns_EscapesThem() => Assert.Equal("--property:P=100%25 complete%3Ba%2Cb", DotNetService.Property("P", "100% complete;a,b"));
 
     [Theory]
     [InlineData(null)]
     [InlineData("net10.0")]
-    public void PublishBuildsInsideThePublishInvocation(string? framework)
+    public void Publish_AfterSolutionBuilds_BuildsInsidePublishInvocation(string? framework)
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("First.slnx", "<Solution />");
@@ -205,7 +205,7 @@ public sealed class DotNetServiceTests
     }
 
     [Fact]
-    public void PublishUsesTheTestedBuild()
+    public void Publish_AfterProjectBuild_ReusesThatBuild()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("pack", "--property", "PackAssemblyName=true", "--continuous-integration", "--binlog");
@@ -237,14 +237,14 @@ public sealed class DotNetServiceTests
     [InlineData(null, null, "True", true)]
     [InlineData(null, null, "1", true)]
     [InlineData(null, "true", null, true)]
-    public void RestoreLocksOnlyOnCi(string? flag, string? githubActions, string? ci, bool locked)
+    public void IsCi_WithFlagAndEnvironment_DetectsOnlyCi(string? flag, string? githubActions, string? ci, bool locked)
     {
         CommandLine options = CommandLine.Parse(flag == null ? [] : [flag]);
         Assert.Equal(locked, CiEnvironment.IsCi(options.ContinuousIntegration, githubActions, ci));
     }
 
     [Fact]
-    public void SolutionPackBuildsOmittedTestsAndReusesTheSolution()
+    public void Pack_TestsOmittedFromSolution_BuildsTestsAndReusesSolution()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("App.slnx", """<Solution><Project Path="App/App.csproj" /></Solution>""");
@@ -274,7 +274,7 @@ public sealed class DotNetServiceTests
     }
 
     [Fact]
-    public void StandalonePublishCleansOnceAndReusesTheProjectBuild()
+    public void Publish_SameProjectTwice_CleansOnceAndReusesBuild()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("pack", "--validate-release");
@@ -294,7 +294,7 @@ public sealed class DotNetServiceTests
     [InlineData(false, "pack", "--validate-release")]
     [InlineData(true, "test")]
     [InlineData(true, "pack")]
-    public void TestInvocationsReuseOnlyExplicitProjectBuilds(bool withSolution, params string[] args)
+    public void TestAll_WithSolutionOrProjectBuild_ReusesOnlyExplicitProjectBuilds(bool withSolution, params string[] args)
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep producer = withSolution

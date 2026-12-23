@@ -48,7 +48,7 @@ public sealed class ConfigurationTests
     };
 
     [Fact]
-    public void BenchmarkWildcardKeepsFileIdsInPathOrder()
+    public void List_BenchmarkWildcard_KeepsFileIdsInPathOrder()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("Src/B.Tests/B.Tests.csproj");
@@ -63,7 +63,7 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
-    public void CreatesActionsAndPackages()
+    public void List_ValidSettings_CreatesActionsAndPackages()
     {
         BuildConfiguration config = Create(
             new Solution("App.slnx", Package.PrivateLibrary("Lib")),
@@ -83,7 +83,7 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
-    public void ErrorsUseTheListIndexAfterWildcardExpansion()
+    public void List_ErrorAfterWildcardExpansion_ReportsDeclaredIndex()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("Src/A.Tests/A.Tests.csproj");
@@ -94,7 +94,7 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
-    public void ModuleResolvesProjectNamesAndPreservesExplicitPaths()
+    public void List_ModuleProjects_ResolvesNamesAndPreservesExplicitPaths()
     {
         BuildConfiguration config = Create(new PowerShellModule("Tools.psd1")
         {
@@ -115,7 +115,7 @@ public sealed class ConfigurationTests
 
     [Theory]
     [MemberData(nameof(InvalidActions))]
-    public void RejectsInvalidActions(BuildStep[] settings, string expected)
+    public void List_InvalidActions_Throws(BuildStep[] settings, string expected)
     {
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(settings));
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
@@ -123,7 +123,7 @@ public sealed class ConfigurationTests
 
     [Theory]
     [MemberData(nameof(InvalidPackages))]
-    public void RejectsInvalidPackages(Package[] packages)
+    public void IndexPackages_InvalidPackages_Throws(Package[] packages)
     {
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(TestSessions.PackageSettings(packages)).IndexPackages([]));
         Assert.StartsWith("Build.cs: Actions[0].Packages[", error.Message, StringComparison.Ordinal);
@@ -131,14 +131,14 @@ public sealed class ConfigurationTests
 
     [Theory]
     [MemberData(nameof(InvalidFields))]
-    public void ReportsInvalidFieldLocation(BuildStep[] settings, string location)
+    public void List_InvalidField_ReportsItsLocation(BuildStep[] settings, string location)
     {
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(settings));
         Assert.StartsWith($"Build.cs: {location}:", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void WildcardUsesPlatformCasingAndOnlyMatchesConventionalProjects()
+    public void List_TestWildcard_UsesPlatformCasingAndMatchesOnlyConventionalProjects()
     {
         using TestDirectory directory = new TestDirectory();
         directory.Write("Src/Lib.Tests/Lib.Tests.csproj");

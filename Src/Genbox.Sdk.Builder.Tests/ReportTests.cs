@@ -11,7 +11,7 @@ namespace Genbox.Sdk.Builder.Tests;
 public sealed class ReportTests
 {
     [Fact]
-    public void BenchmarkReportIncludesTimingsAndAllocations()
+    public void Render_BenchmarkResults_IncludesTimingsAndAllocations()
     {
         string report = BenchmarkReport.Render("App", """
                                                       {
@@ -27,10 +27,10 @@ public sealed class ReportTests
     [Theory]
     [InlineData("""{ "Benchmarks": [] }""")]
     [InlineData("""{ "Benchmarks": [{ "Statistics": null }] }""")]
-    public void BenchmarkReportRequiresMeasurements(string json) => Assert.Throws<InvalidOperationException>(() => BenchmarkReport.Render("App", json));
+    public void Render_BenchmarkWithoutMeasurements_Throws(string json) => Assert.Throws<InvalidOperationException>(() => BenchmarkReport.Render("App", json));
 
     [Fact]
-    public void BrokenCoverageLeavesNoReport()
+    public void Write_BrokenCoverage_LeavesNoReport()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("test", "--coverage");
@@ -45,7 +45,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void CoverageRequiresFreshResultsFromSelectedTests()
+    public void Write_CoverageOnlyFromOtherTests_Throws()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("test", "--coverage", "--group", "live", "--name", "ProviderTests");
@@ -61,7 +61,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void ListAlignsTheColumnsForTheLongestKind()
+    public void Describe_KindsOfDifferentLength_AlignsColumns()
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings = [new Solution("Lib.slnx", Package.Tool("Lib")), new PowerShellModule("Module/My.Module/My.Module.psd1") { Projects = ["Lib/Lib.csproj"] }];
@@ -85,10 +85,10 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void MarkdownCellsEscapeMarkupAndPreserveQuotes() => Assert.Equal("&lt;A &amp; B&gt;&#124;<br>\"quoted\"", Markdown.Cell("<A & B>|\r\n\"quoted\""));
+    public void Cell_WithMarkupAndQuotes_EscapesMarkupAndPreservesQuotes() => Assert.Equal("&lt;A &amp; B&gt;&#124;<br>\"quoted\"", Markdown.Cell("<A & B>|\r\n\"quoted\""));
 
     [Fact]
-    public void MissingTestReportFailsAndShowsConfiguredProject()
+    public void Write_MissingTestReport_ThrowsAndShowsConfiguredProject()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("test");
@@ -98,7 +98,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void ModuleReportMarksPrereleasesAsUnpublishable()
+    public void Render_PrereleaseModule_MarksItUnpublishable()
     {
         string report = PowerShellModuleResult.Render(
         [
@@ -112,7 +112,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void PackageReportListsOnlyTheChecksThatRan()
+    public void Render_PackagesOfEachKind_ListsOnlyChecksThatRan()
     {
         PackageReport report = new PackageReport();
         PackageMetadata metadata = new PackageMetadata("Lib", new NuGetVersion(1, 0, 0), "net10.0");
@@ -133,7 +133,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void SummaryReportsStageOutcomesAndPreservesTheBuildError()
+    public void Measure_FailedStage_ReportsOutcomesAndPreservesError()
     {
         BuildSummary summary = new BuildSummary();
         InvalidOperationException error = new InvalidOperationException("Failed to build");
@@ -150,7 +150,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void TestAnnotationsKeepMultilineFailuresInOneWorkflowCommand()
+    public void Annotation_MultilineFailure_StaysInOneWorkflowCommand()
     {
         string annotation = new TestFailure("A\nB", "100%\r\n::warning::failure").Annotation();
 
@@ -158,7 +158,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void TestFailuresTruncateMessagesOnceForBothOutputs()
+    public void Message_LongerThanLimit_IsTruncatedOnceForBothOutputs()
     {
         string message = new string('x', 1000);
         TestFailure failure = new TestFailure("Breaks", message + "extra");
@@ -169,7 +169,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void TestReportCapsFailuresAcrossRuns()
+    public void Render_ManyFailuresAcrossRuns_CapsFailures()
     {
         TestReport tests = new TestReport();
         XElement[] results = Enumerable.Range(0, 55).Select(index => new XElement("UnitTestResult",
@@ -188,7 +188,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void TestReportSummarisesRunsAndListsFailures()
+    public void Render_RunWithFailure_SummarisesRunAndListsFailure()
     {
         XElement root = XElement.Parse("""
                                        <TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
@@ -211,17 +211,17 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public void UnexpectedErrorsKeepTheirTypeAndStack()
+    public void Describe_UnexpectedError_KeepsTypeAndStack()
     {
         Assert.Equal("Failed to build", BuilderHost.Describe(new InvalidOperationException("Failed to build"), true));
 
         KeyNotFoundException defect = Assert.Throws<KeyNotFoundException>(() => new Dictionary<string, string>()["missing"]);
         Assert.StartsWith("KeyNotFoundException: ", BuilderHost.Describe(defect, false), StringComparison.Ordinal);
-        Assert.Contains(nameof(UnexpectedErrorsKeepTheirTypeAndStack), BuilderHost.Describe(defect, true), StringComparison.Ordinal);
+        Assert.Contains(nameof(Describe_UnexpectedError_KeepsTypeAndStack), BuilderHost.Describe(defect, true), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void UnreadableTestReportDoesNotHideResultsFromOtherFiles()
+    public void Write_UnreadableTestReport_StillReportsOtherFiles()
     {
         using TestDirectory directory = new TestDirectory();
         using BuildSession session = directory.Session("test");

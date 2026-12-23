@@ -5,7 +5,7 @@ public sealed class PackagingTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void OnlyBuilderStagingIsolatesThePackageOutput(bool staging)
+    public void PackageOutputPath_WithAndWithoutBuilderStaging_IsIsolatedOnlyForStaging(bool staging)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample", "Library");

@@ -23,7 +23,7 @@ public sealed class PowerShellModuleTests : IDisposable
     }
 
     [Fact]
-    public void CheckPackageAcceptsOnlyTheNewPackageOfTheModule()
+    public void CheckPackage_WithOtherOrMissingPackages_AcceptsOnlyNewModulePackage()
     {
         string destination = Directory.CreateDirectory(Path.Combine(_directory.Root, "packages")).FullName;
 
@@ -46,7 +46,7 @@ public sealed class PowerShellModuleTests : IDisposable
     }
 
     [Fact]
-    public void CopyKeepsSubfoldersAndRejectsLib()
+    public void Copy_WithSubfoldersAndLib_KeepsSubfoldersAndRejectsLib()
     {
         string source = Path.GetDirectoryName(_directory.Write("Module/Test.Module/Test.Module.psd1", "manifest"))!;
         _directory.Write("Module/Test.Module/Private/Helpers/Format.ps1", "helpers");
@@ -62,7 +62,7 @@ public sealed class PowerShellModuleTests : IDisposable
     }
 
     [Fact]
-    public void MergeKeepsRuntimesAndDropsFilesThatPowerShellNeverLoads()
+    public void MergeLibraries_WithRuntimesAndBuildFiles_KeepsOnlyWhatPowerShellLoads()
     {
         string first = Path.Combine(_directory.Root, "publish", "0");
         string second = Path.Combine(_directory.Root, "publish", "1");
@@ -93,7 +93,7 @@ public sealed class PowerShellModuleTests : IDisposable
     [Theory]
     [InlineData("2.0")]
     [InlineData("longer")]
-    public void MergeRejectsDifferentFilesAtTheSamePath(string content)
+    public void MergeLibraries_DifferentFilesAtSamePath_Throws(string content)
     {
         string first = Path.GetDirectoryName(_directory.Write("publish/0/Shared.dll", "1.0"))!;
         string second = Path.GetDirectoryName(_directory.Write("publish/1/shared.DLL", content))!;
@@ -104,7 +104,7 @@ public sealed class PowerShellModuleTests : IDisposable
 
     // A repository can pack an analyzer with its own PackageVersion in the same run as the module.
     [Fact]
-    public void PackagesOfOtherProjectsCanHaveAnotherVersion()
+    public void Check_PackageOfOtherProject_AllowsAnotherVersion()
     {
         PackageMetadata[] packages = [new PackageMetadata("Lib", NuGetVersion.Parse("1.2.3"), "net10.0"), new PackageMetadata("Lib.Generator", NuGetVersion.Parse("0.4.0"), "netstandard2.0")];
 
@@ -112,7 +112,7 @@ public sealed class PowerShellModuleTests : IDisposable
     }
 
     [Fact]
-    public void ProjectsPackagesAndTheExpectedVersionMustAgree()
+    public void Check_ProjectPackageOrExpectedVersionDiffers_Throws()
     {
         PublishedProject[] assemblies = [new PublishedProject("A.csproj", "A", "Lib", "1.2.3"), new PublishedProject("B.csproj", "B", "B", "1.2.3")];
         PackageMetadata[] packages = [new PackageMetadata("lib", NuGetVersion.Parse("1.2.3"), "net10.0")];
@@ -124,7 +124,7 @@ public sealed class PowerShellModuleTests : IDisposable
     }
 
     [Fact]
-    public void ReadsTheInformationalVersionWithoutBuildMetadata()
+    public void ReadInformationalVersion_WithBuildMetadata_OmitsMetadata()
     {
         string expected = typeof(PowerShellModuleTests).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
 
@@ -139,7 +139,7 @@ public sealed class PowerShellModuleTests : IDisposable
     [InlineData("1.2.3-alpha.01")]
     [InlineData("1.02.3-rc")]
     [InlineData("1.2.3+build")]
-    public void RejectsVersionsWithoutAModuleVersionOrPrerelease(string version) => Assert.Throws<InvalidOperationException>(() => ModuleVersion.Split(version));
+    public void Split_UnsupportedVersion_Throws(string version) => Assert.Throws<InvalidOperationException>(() => ModuleVersion.Split(version));
 
     [Theory]
     [InlineData("1.2.3", "1.2.3", null)]
@@ -148,5 +148,5 @@ public sealed class PowerShellModuleTests : IDisposable
     [InlineData("1.2.3-0", "1.2.3", "0")]
     [InlineData("1.2.3-0.rc.1", "1.2.3", "0rc1")]
     [InlineData("10.0.0-rc-1", "10.0.0", "rc1")]
-    public void SplitsTheVersionIntoModuleVersionAndPrerelease(string version, string moduleVersion, string? prerelease) => Assert.Equal((moduleVersion, prerelease), ModuleVersion.Split(version));
+    public void Split_ValidVersion_ReturnsModuleVersionAndPrerelease(string version, string moduleVersion, string? prerelease) => Assert.Equal((moduleVersion, prerelease), ModuleVersion.Split(version));
 }

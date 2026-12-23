@@ -102,7 +102,7 @@ public sealed class ModuleIntegrationTests : IDisposable
 
     // The PowerShell Gallery cannot delete a version, so scratch files and build outputs must stay out of the package.
     [Fact]
-    public void LocalModulesUseWorkingFilesAndReleasesRequireACleanModuleDirectory()
+    public void List_ChangedModuleFiles_ReturnsWorkingFilesAndThrowsForRelease()
     {
         using TestRepository repository = new TestRepository();
         repository.Files.Write(".gitignore", "bin/\n*.log\n");
@@ -145,7 +145,7 @@ public sealed class ModuleIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void ModulePublishRefreshesStaleStandaloneOutputsAfterASolutionBuild()
+    public void Execute_StaleStandaloneOutput_PacksRefreshedAssembly()
     {
         RequirePowerShell();
         WriteLibrary("<Version>1.2.3</Version>");
@@ -180,7 +180,7 @@ public sealed class ModuleIntegrationTests : IDisposable
 
     // The modules are checked before packages/ is replaced, so a failed module keeps both outputs of the earlier run.
     [Fact]
-    public void ModuleWithAnotherVersionThanThePackageOfItsProjectKeepsTheEarlierOutputs()
+    public void Execute_ModuleVersionDiffersFromPackage_KeepsEarlierOutputs()
     {
         WriteLibrary("<Version>1.2.3</Version><PackageVersion>1.2.4</PackageVersion>");
         WriteModule();
@@ -200,7 +200,7 @@ public sealed class ModuleIntegrationTests : IDisposable
 
     // The whole pipeline: publish the project, merge lib/, version, pack, check, and report. Both modules write to one staging directory.
     [Fact]
-    public void PackPublishesTheProjectsIntoTheModules()
+    public void Execute_PackWithModules_PublishesProjectsIntoModules()
     {
         RequirePowerShell();
         WriteLibrary("<Version>1.2.3-alpha.0.5</Version>");
@@ -253,7 +253,7 @@ public sealed class ModuleIntegrationTests : IDisposable
     [Theory]
     [InlineData("throw 'Unexpected greeting'", "Unexpected greeting")]
     [InlineData("exit 3", "exited with code 3")]
-    public void ScriptFailsWhenTheSmokeTestFails(string smokeTest, string expected)
+    public void ModuleScript_FailingSmokeTest_Fails(string smokeTest, string expected)
     {
         RequirePowerShell();
         string module = WriteModule();
@@ -273,7 +273,7 @@ public sealed class ModuleIntegrationTests : IDisposable
     [InlineData("PSData = @{", "Other = @{", "add a PrivateData.PSData hashtable")]
     [InlineData("Tags ", "Prerelease = 'beta'\n            Tags ", "without a Prerelease entry")]
     [InlineData("FunctionsToExport = @('Get-Greeting')", "FunctionsToExport = @('Get-Greeting', 'Get-Other')", "FunctionsToExport lists Get-Greeting, Get-Other, but the module exports Get-Greeting")]
-    public void ScriptRejectsManifestsThatItCannotPack(string text, string replacement, string expected)
+    public void ModuleScript_UnsupportedManifest_Fails(string text, string replacement, string expected)
     {
         RequirePowerShell();
         string module = WriteModule(Manifest.Replace(text, replacement, StringComparison.Ordinal));
@@ -286,7 +286,7 @@ public sealed class ModuleIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void ScriptRejectsPlaceholdersOnlyInReleases()
+    public void ModuleScript_PlaceholderMetadata_FailsOnlyForRelease()
     {
         RequirePowerShell();
         string module = WriteModule(Manifest.Replace("Greets people.", "TODO", StringComparison.Ordinal));
@@ -302,7 +302,7 @@ public sealed class ModuleIntegrationTests : IDisposable
 
     // New-ModuleManifest in Windows PowerShell writes UTF-16 with a byte order mark.
     [Fact]
-    public void ScriptSetsTheVersionAndKeepsTheRestOfAUtf16Manifest()
+    public void ModuleScript_Utf16Manifest_SetsVersionAndKeepsTheRest()
     {
         RequirePowerShell();
         string module = WriteModule();
@@ -324,7 +324,7 @@ public sealed class ModuleIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void SmokeTestWritesStayOutOfTheModuleAndItsNumericPrereleasePackage()
+    public void Execute_SmokeTestWritesFile_KeepsItOutOfModuleAndPackage()
     {
         RequirePowerShell();
         WriteLibrary("<Version>1.2.3-0.1</Version>");
