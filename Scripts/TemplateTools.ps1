@@ -16,6 +16,8 @@ function Invoke-Tool {
     $start.Environment['GIT_CEILING_DIRECTORIES'] = $work
     $start.Environment['NUGET_PACKAGES'] = Join-Path $work 'nuget'
     $start.Environment['DOTNET_CLI_HOME'] = Join-Path $work 'home'
+    # A new CLI home otherwise adds its tools directory to the user's PATH permanently.
+    $start.Environment['DOTNET_ADD_GLOBAL_TOOLS_TO_PATH'] = 'false'
     $start.Environment['DOTNET_NOLOGO'] = 'true'
 
     $process = [Diagnostics.Process]::Start($start)
