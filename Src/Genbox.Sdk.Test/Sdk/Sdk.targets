@@ -5,7 +5,7 @@
     <SdkPackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" PrivateAssets="all" />
     <SdkPackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" PrivateAssets="all" />
 
-    <None Include="$(MSBuildThisFileDirectory)testconfig.json" Link="$(AssemblyName).testconfig.json" CopyToOutputDirectory="IfDifferent"
+    <None Include="$(MSBuildThisFileDirectory)testconfig.json" Link="$(AssemblyName).testconfig.json" CopyToOutputDirectory="IfDifferent" Visible="false"
           Condition="!Exists('$(MSBuildProjectDirectory)/testconfig.json')" />
     <Using Include="Xunit" />
   </ItemGroup>
