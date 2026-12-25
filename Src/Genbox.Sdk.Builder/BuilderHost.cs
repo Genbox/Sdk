@@ -1,6 +1,7 @@
 using System.Text;
 using Genbox.Sdk.Builder.Configuration;
 using Genbox.Sdk.Builder.Execution;
+using Genbox.Sdk.Builder.Infrastructure;
 using Genbox.Sdk.Builder.Reporting;
 using Genbox.Sdk.Builder.Updates;
 
@@ -87,7 +88,7 @@ public static class BuilderHost
 
         try
         {
-            using BuildSession session = new BuildSession(directory, actions, options, summary);
+            using BuildSession session = new BuildSession(directory, actions, options, CiEnvironment.IsCi(options.ContinuousIntegration), summary);
             stages = session.Plan.Stages;
             TaskValidation.ValidateAll(session);
             BuildTasks.Execute(session);

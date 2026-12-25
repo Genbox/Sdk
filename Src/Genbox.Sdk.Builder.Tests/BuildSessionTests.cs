@@ -13,7 +13,7 @@ public sealed class BuildSessionTests
         directory.Write(".git/HEAD");
         string root = Path.GetDirectoryName(directory.Write("nested/Build.cs"))!;
         BuildStep[] settings = [new Solution("App.slnx")];
-        using BuildSession session = new BuildSession(root, settings, CommandLine.Parse(["build"]));
+        using BuildSession session = new BuildSession(root, settings, CommandLine.Parse(["build"]), false);
         session.Prepare();
 
         Assert.Equal(root, session.Root);

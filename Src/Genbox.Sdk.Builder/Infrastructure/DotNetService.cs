@@ -4,14 +4,14 @@ using Genbox.Sdk.Builder.Configuration;
 namespace Genbox.Sdk.Builder.Infrastructure;
 
 // The dotnet commands of one run. Later commands reuse the projects that the run has already built.
-internal sealed class DotNetService(IProcessRunner process, CommandLine options, string root, string output)
+internal sealed class DotNetService(IProcessRunner process, CommandLine options, bool isCi, string root, string output)
 {
     private static readonly string[] ReuseBuild = ["--no-build", "--no-restore"];
     private readonly HashSet<BuildRequest> _built = [];
-    private readonly bool _cleanFirstBuild = options.ValidateRelease || CiEnvironment.IsCi(options.ContinuousIntegration);
+    private readonly bool _cleanFirstBuild = options.ValidateRelease || isCi;
     private int _logNumber;
 
-    public IReadOnlyDictionary<string, string> MSBuildProperties { get; } = BuildProperties(options);
+    public IReadOnlyDictionary<string, string> MSBuildProperties { get; } = BuildProperties(options, isCi);
     private string[] PropertyArguments => field ??= MSBuildProperties.Select(property => Property(property.Key, property.Value)).ToArray();
 
     private bool NeedsCleanBuild => _cleanFirstBuild && _built.Count == 0;
@@ -94,10 +94,10 @@ internal sealed class DotNetService(IProcessRunner process, CommandLine options,
         return ["-bl:" + Path.Combine(directory, $"{_logNumber:D3}-{Path.GetFileName(project)}-{step}.binlog")];
     }
 
-    private static Dictionary<string, string> BuildProperties(CommandLine options)
+    private static Dictionary<string, string> BuildProperties(CommandLine options, bool isCi)
     {
         Dictionary<string, string> properties = new Dictionary<string, string>(options.Properties, StringComparer.OrdinalIgnoreCase);
-        if (CiEnvironment.IsCi(options.ContinuousIntegration))
+        if (isCi)
             properties.TryAdd("RestoreLockedMode", "true");
 
         if (options.ContinuousIntegration)

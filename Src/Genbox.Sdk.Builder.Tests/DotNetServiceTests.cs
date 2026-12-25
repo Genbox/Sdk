@@ -26,18 +26,17 @@ public sealed class DotNetServiceTests
         using BuildSession session = directory.Session(runner, [new Benchmark("Bench")], args.ToArray());
         new BenchmarkService(session).Run(Assert.Single(session.Plan.Benchmarks), session.Output);
         IReadOnlyList<string> options = runner.Commands[^1];
-        bool separate = session.IsCi;
         Assert.Equal("run", options[0]);
-        Assert.Equal(separate ? 2 : 1, runner.Commands.Count);
-        Assert.Equal(separate, options.Contains("--no-build", StringComparer.Ordinal));
-        Assert.Equal(separate, options.Contains("--no-restore", StringComparer.Ordinal));
+        Assert.Equal(ci ? 2 : 1, runner.Commands.Count);
+        Assert.Equal(ci, options.Contains("--no-build", StringComparer.Ordinal));
+        Assert.Equal(ci, options.Contains("--no-restore", StringComparer.Ordinal));
         Assert.Contains("--property:Flavor=custom", options);
 
-        if (separate)
+        if (ci)
         {
             IReadOnlyList<string> build = runner.Commands[0];
             Assert.Equal("build", build[0]);
-            Assert.Equal(session.IsCi, build.Contains("--no-incremental", StringComparer.Ordinal));
+            Assert.Contains("--no-incremental", build);
             Assert.Equal(binlog, build.Any(arg => arg.StartsWith("-bl:", StringComparison.Ordinal)));
         }
         else
@@ -160,7 +159,7 @@ public sealed class DotNetServiceTests
         RecordingRunner single = new RecordingRunner();
         using BuildSession selected = directory.Session(single, steps, "benchmark", "--name", "comparison");
         new BenchmarkService(selected).Run(Assert.Single(selected.Plan.Benchmarks), selected.Output);
-        Assert.Equal(selected.IsCi ? ["build", "run"] : ["run"], single.Commands.Select(command => command[0]));
+        Assert.Equal(["run"], single.Commands.Select(command => command[0]));
 
         RecordingRunner runner = new RecordingRunner();
         using BuildSession session = directory.Session(runner, steps, "benchmark");
@@ -303,7 +302,7 @@ public sealed class DotNetServiceTests
         BuildTasks.BuildSolutions(session);
         BuildTasks.TestAll(session);
 
-        bool clean = session.IsCi || session.ReleaseValidation;
+        bool clean = session.Options.ContinuousIntegration || session.ReleaseValidation;
 
         if (withSolution || clean)
         {
