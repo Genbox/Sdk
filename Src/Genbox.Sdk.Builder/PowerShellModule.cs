@@ -20,21 +20,21 @@ public sealed class PowerShellModule(string path) : BuildStep(path)
 
     internal override void Validate(string location)
     {
-        ExplicitPath(Path, location + ".Path");
+        ExplicitPath(Path, $"{location}.{nameof(Path)}");
         if (!Path.EndsWith(".psd1", StringComparison.OrdinalIgnoreCase))
-            throw Error(location + ".Path", "expected a module manifest (.psd1)");
+            throw Error($"{location}.{nameof(Path)}", "expected a module manifest (.psd1)");
 
         if (Framework != null)
-            Text(Framework, location + ".Framework");
+            Text(Framework, $"{location}.{nameof(Framework)}");
 
         if (Projects.Count == 0)
-            throw Error(location + ".Projects", "must not be empty");
+            throw Error($"{location}.{nameof(Projects)}", "must not be empty");
 
         for (int index = 0; index < Projects.Count; index++)
-            ExplicitPath(Projects[index], $"{location}.Projects[{index}]");
+            ExplicitPath(Projects[index], $"{location}.{nameof(Projects)}[{index}]");
 
         if (SmokeTest != null)
-            ExplicitPath(SmokeTest, location + ".SmokeTest");
+            ExplicitPath(SmokeTest, $"{location}.{nameof(SmokeTest)}");
     }
 
     private static void ExplicitPath(string path, string location)

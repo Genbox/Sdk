@@ -15,18 +15,18 @@ public sealed class Benchmark(string path) : BuildStep(path)
 
     internal override void Validate(string location)
     {
-        Text(Path, location + ".Path");
+        Text(Path, $"{location}.{nameof(Path)}");
         if (Name != null && Path.Contains('*', StringComparison.Ordinal))
-            throw Error(location + ".Name", "a named benchmark must specify one project. Remove Name or use an explicit project");
+            throw Error($"{location}.{nameof(Name)}", "a named benchmark must specify one project. Remove Name or use an explicit project");
 
-        Identifier(Name, location + ".Name");
+        Identifier(Name, $"{location}.{nameof(Name)}");
         if (Filter.Count == 0)
-            throw Error(location + ".Filter", "must not be empty");
+            throw Error($"{location}.{nameof(Filter)}", "must not be empty");
 
         for (int i = 0; i < Filter.Count; i++)
         {
-            if (Text(Filter[i], $"{location}.Filter[{i}]").StartsWith('-'))
-                throw Error(location + ".Filter", "benchmark patterns cannot start with '-'");
+            if (Text(Filter[i], $"{location}.{nameof(Filter)}[{i}]").StartsWith('-'))
+                throw Error($"{location}.{nameof(Filter)}", "benchmark patterns cannot start with '-'");
         }
     }
 

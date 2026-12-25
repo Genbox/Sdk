@@ -47,7 +47,7 @@ internal sealed class BuildConfiguration
         {
             for (int i = 0; i < action.Step.Packages.Count; i++)
             {
-                string location = $"Build.cs: {action.Location}.Packages[{i}]";
+                string location = $"Build.cs: {action.Location}.{nameof(Solution.Packages)}[{i}]";
                 Package package = action.Step.Packages[i];
                 if (!PackageMetadata.IsValidId(package.Id))
                     throw Error(location, $"invalid NuGet package ID '{package.Id}'");

@@ -12,8 +12,8 @@ public sealed class Test(string path) : BuildStep(path)
 
     internal override void Validate(string location)
     {
-        Text(Path, location + ".Path");
-        Identifier(Group, location + ".Group");
+        Text(Path, $"{location}.{nameof(Path)}");
+        Identifier(Group, $"{location}.{nameof(Group)}");
     }
 
     internal override string[] Expand(string directory, string location) => new ProjectSelector(Path).Expand(directory, location);

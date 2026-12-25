@@ -28,7 +28,7 @@ internal sealed class ProjectSelector(string input)
     private void Validate(string location)
     {
         if (input.Contains('?', StringComparison.Ordinal) || (IsPattern && IsPath))
-            throw BuildStep.Error(location + ".Path", "use a project name pattern such as '*.Tests' or an explicit project path");
+            throw BuildStep.Error($"{location}.{nameof(BuildStep.Path)}", "use a project name pattern such as '*.Tests' or an explicit project path");
     }
 
     private bool MatchesName(string name) => FileSystemName.MatchesSimpleExpression(input, name, OperatingSystem.IsWindows());

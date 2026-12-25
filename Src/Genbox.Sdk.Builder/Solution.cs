@@ -11,9 +11,9 @@ public sealed class Solution(string path, params IReadOnlyList<Package> packages
 
     internal override void Validate(string location)
     {
-        Text(Path, location + ".Path");
+        Text(Path, $"{location}.{nameof(Path)}");
         if (!BuildFiles.IsSolution(Path) || Path.AsSpan().IndexOfAny('*', '?') >= 0 || System.IO.Path.GetFileNameWithoutExtension(Path).Length == 0)
-            throw Error(location + ".Path", "expected a single .slnx file. Convert older solutions with dotnet sln migrate");
+            throw Error($"{location}.{nameof(Path)}", "expected a single .slnx file. Convert older solutions with dotnet sln migrate");
     }
 
     internal override ResolvedAction Resolve(string directory, string path, string location) => new ResolvedAction<Solution>(this, path, location);
