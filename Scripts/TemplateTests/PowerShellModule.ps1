@@ -1,8 +1,8 @@
 function Test-PowerShellModule {
-    # Builder packs the module with the pwsh on PATH. PowerShell 7.4 ships PSResourceGet 1.0, so it needs 7.5 or later, or an installed PSResourceGet 1.1.
-    $resourceGet = Get-Module -ListAvailable -Name Microsoft.PowerShell.PSResourceGet | Where-Object Version -GE ([version]'1.1.0')
-    if ($PSVersionTable.PSVersion -lt [version]'7.4' -or !$resourceGet) {
-        Write-Warning 'Skipping the PowerShell module test: it needs PowerShell 7.4 or later with PSResourceGet 1.1 or later.'
+    # Builder packs the module with the pwsh on PATH, which also runs these tests.
+    $unsupported = & (Join-Path $root 'Src/Genbox.Sdk.Builder/Packaging/PowerShellRequirements.ps1')
+    if ($unsupported) {
+        Write-Warning "Skipping the PowerShell module test: it needs PowerShell 7.4 or later with PSResourceGet 1.1 or later. This is $unsupported."
         return
     }
 

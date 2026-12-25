@@ -36,8 +36,7 @@ public sealed class ModuleIntegrationTests : IDisposable
     {
         try
         {
-            new ProcessRunner().Capture("pwsh", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "if ($PSVersionTable.PSVersion -lt [version]'7.4' -or !(Get-Module -ListAvailable Microsoft.PowerShell.PSResourceGet | Where-Object Version -ge ([version]'1.1.0'))) { exit 1 }"], Path.GetTempPath());
-            return true;
+            return PowerShellModuleService.CheckPowerShell(new ProcessRunner(), Path.GetTempPath(), "pwsh") == null;
         }
         catch (InvalidOperationException)
         {

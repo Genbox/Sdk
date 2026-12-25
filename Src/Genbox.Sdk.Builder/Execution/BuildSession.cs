@@ -1,5 +1,6 @@
 using Genbox.Sdk.Builder.Configuration;
 using Genbox.Sdk.Builder.Infrastructure;
+using Genbox.Sdk.Builder.Packaging;
 using Genbox.Sdk.Builder.Reporting;
 
 namespace Genbox.Sdk.Builder.Execution;
@@ -25,7 +26,6 @@ internal sealed class BuildSession : IDisposable
         Process = process ?? new ProcessRunner(Summary.ObserveDiagnostic);
         Git = new GitRepository(Process, Root);
         DotNet = new DotNetService(Process, options, Root, Output);
-        PowerShellPath = Plan.Modules.Count > 0 ? BuildFiles.FindCommand("pwsh") : null;
     }
 
     public CommandLine Options { get; }
@@ -39,7 +39,7 @@ internal sealed class BuildSession : IDisposable
     public string Output { get; }
     public string Configuration => Options.Configuration;
     public string Packages => Path.Combine(Output, "packages");
-    public string? PowerShellPath { get; }
+    public string PowerShellPath => field ??= BuildFiles.FindCommand("pwsh") ?? throw new InvalidOperationException($"pwsh is not on PATH. Install {PowerShellModuleService.Requirements}.");
     public string PowerShellModules => Path.Combine(Output, "powershell");
     public string TestResults => Path.Combine(Output, "TestResults");
     public bool IsCi => CiEnvironment.IsCi(Options.ContinuousIntegration);

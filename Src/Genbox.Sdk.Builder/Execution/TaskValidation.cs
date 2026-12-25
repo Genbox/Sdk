@@ -61,15 +61,9 @@ internal sealed class TaskValidation(BuildSession session)
 
     private void CheckPowerShell()
     {
-        const string required = PowerShellModuleService.Requirements;
-        string? path = session.PowerShellPath;
-        Require(BuildCommand.Pack, path != null, $"pwsh is not on PATH. Install {required}.");
-        if (path == null)
-            return;
-
         try
         {
-            if (PowerShellModuleService.CheckPowerShell(session.Process, session.Root, path) is {} error)
+            if (PowerShellModuleService.CheckPowerShell(session.Process, session.Root, session.PowerShellPath) is {} error)
                 Require(BuildCommand.Pack, false, error);
         }
         catch (InvalidOperationException error)

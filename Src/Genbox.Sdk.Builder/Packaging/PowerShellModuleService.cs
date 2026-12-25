@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Genbox.Sdk.Builder.Configuration;
 using Genbox.Sdk.Builder.Execution;
 using Genbox.Sdk.Builder.Infrastructure;
@@ -10,21 +11,12 @@ namespace Genbox.Sdk.Builder.Packaging;
 // Keep modules separate from the NuGet feed even when they share a package ID.
 internal sealed class PowerShellModuleService(BuildSession run)
 {
-    internal const string Requirements = "PowerShell 7.5 or later, or 7.4 with PSResourceGet 1.1 or later";
+    public const string Requirements = "PowerShell 7.5 or later, or 7.4 with PSResourceGet 1.1 or later";
     private const string Script = "PowerShellModule.ps1";
-
-    // PowerShell 7.4 ships PSResourceGet 1.0, which has no Compress-PSResource. PowerShell 7.5 ships 1.1.
-    private const string RequirementsProbe = """
-                                             $ErrorActionPreference = 'Stop'
-                                             $resourceGet = Get-Module -ListAvailable -Name Microsoft.PowerShell.PSResourceGet | Sort-Object Version -Descending | Select-Object -First 1
-                                             if ($PSVersionTable.PSVersion -lt [version]'7.4' -or !$resourceGet -or $resourceGet.Version -lt [version]'1.1.0') {
-                                                 Write-Output "PowerShell $($PSVersionTable.PSVersion) with PSResourceGet $(if ($resourceGet) { $resourceGet.Version } else { 'none' })"
-                                             }
-                                             """;
 
     public static string? CheckPowerShell(IProcessRunner process, string directory, string executable)
     {
-        string found = process.Capture(executable, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", RequirementsProbe], directory);
+        string found = process.Capture(executable, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", Encoding.UTF8.GetString(Resource("PowerShellRequirements.ps1"))], directory);
         return found.Length == 0 ? null : $"pwsh is {found}. PowerShell modules need PSResourceGet 1.1 or later. Use PowerShell 7.5 or later, or run Install-PSResource Microsoft.PowerShell.PSResourceGet.";
     }
 
@@ -44,52 +36,55 @@ internal sealed class PowerShellModuleService(BuildSession run)
         string target = Path.Combine(staging, "modules", name);
         ModuleFiles.Copy(action.Location, source, ModuleFiles.List(run, source), target);
 
-        List<PublishedProject> published = [];
-
-        foreach ((int index, string project) in action.Step.ProjectPaths(run.Root).Index())
-        {
-            string output = Path.Combine(work, name, index.ToString(CultureInfo.InvariantCulture));
-            (string targetFileName, string packageId) = run.DotNet.Publish(project, action.Step.Framework, output);
-            string assembly = Path.Combine(output, targetFileName);
-            published.Add(new PublishedProject(project, output, packageId, ModuleVersion.ReadInformationalVersion(assembly)));
-        }
-
+        PublishedProject[] published = PublishProjects(action, Path.Combine(work, name));
         int libraries = ModuleFiles.MergeLibraries(published, Path.Combine(target, "lib"));
         string version = ModuleVersion.Check(action.Location, published, packages, run.Options.ExpectedVersion);
         (string moduleVersion, string? prerelease) = ModuleVersion.Split(version);
-        string destination = Directory.CreateDirectory(Path.Combine(work, name, "package")).FullName;
-
-        // Only paths and versions go on the command line, which Builder logs.
-        List<string> arguments = ["-NoLogo", "-NoProfile", "-NonInteractive", "-File", script, "-Module", target, "-Version", moduleVersion, "-Destination", destination];
-        if (prerelease != null)
-            arguments.AddRange(["-Prerelease", prerelease]);
-
-        string? smokeTest = action.Step.SmokeTestPath(run.Root);
-        if (smokeTest != null)
-            arguments.AddRange(["-SmokeTest", smokeTest]);
-
-        if (run.ReleaseValidation)
-            arguments.Add("-Release");
-
-        run.Process.Run(run.PowerShellPath ?? throw new InvalidOperationException("pwsh is not on PATH."), arguments, run.Root);
-
         string packageVersion = prerelease == null ? moduleVersion : moduleVersion + "-" + prerelease;
+
+        // Each compression has its own destination, so another module cannot mask missing or extra files.
+        string destination = Directory.CreateDirectory(Path.Combine(work, name, "package")).FullName;
+        IReadOnlyList<string> checks = Compress(script, target, destination, moduleVersion, prerelease, action.Step.SmokeTestPath(run.Root));
         string package = CheckPackage(action.Location, destination, name, packageVersion, run.ReleaseValidation);
         long size = new FileInfo(package).Length;
         string feed = Directory.CreateDirectory(Path.Combine(staging, "packages")).FullName;
         File.Move(package, Path.Combine(feed, Path.GetFileName(package)));
 
-        List<string> checks = ["manifest", "import", "exports"];
-        if (smokeTest != null)
-            checks.Add("smoke test");
-
-        if (run.ReleaseValidation)
-            checks.Add("release metadata");
-
         return new PowerShellModuleResult(name, packageVersion, prerelease, libraries, size, checks);
     }
 
-    // Each compression runs in its own directory so another module cannot mask missing or extra files.
+    private PublishedProject[] PublishProjects(ResolvedAction<PowerShellModule> action, string work) => action.Step.ProjectPaths(run.Root).Select((project, index) =>
+    {
+        string output = Path.Combine(work, index.ToString(CultureInfo.InvariantCulture));
+        (string targetFileName, string packageId) = run.DotNet.Publish(project, action.Step.Framework, output);
+        return new PublishedProject(project, output, packageId, ModuleVersion.ReadInformationalVersion(Path.Combine(output, targetFileName)));
+    }).ToArray();
+
+    // Returns the checks that the script made.
+    private List<string> Compress(string script, string module, string destination, string version, string? prerelease, string? smokeTest)
+    {
+        // Only paths and versions go on the command line, which Builder logs.
+        List<string> arguments = ["-NoLogo", "-NoProfile", "-NonInteractive", "-File", script, "-Module", module, "-Version", version, "-Destination", destination];
+        List<string> checks = ["manifest", "import", "exports"];
+        if (prerelease != null)
+            arguments.AddRange(["-Prerelease", prerelease]);
+
+        if (smokeTest != null)
+        {
+            arguments.AddRange(["-SmokeTest", smokeTest]);
+            checks.Add("smoke test");
+        }
+
+        if (run.ReleaseValidation)
+        {
+            arguments.Add("-Release");
+            checks.Add("release metadata");
+        }
+
+        run.Process.Run(run.PowerShellPath, arguments, run.Root);
+        return checks;
+    }
+
     internal static string CheckPackage(string location, string destination, string name, string packageVersion, bool release)
     {
         string[] produced = Directory.GetFiles(destination).Order(StringComparer.Ordinal).ToArray();

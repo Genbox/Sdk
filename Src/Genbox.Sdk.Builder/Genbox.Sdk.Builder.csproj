@@ -27,6 +27,7 @@
   <ItemGroup>
     <EmbeddedResource Include="@(SdkSharedFile)" LogicalName="%(ResourceName)" Visible="false" />
     <EmbeddedResource Include="Packaging/PowerShellModule.ps1" LogicalName="PowerShellModule.ps1" />
+    <EmbeddedResource Include="Packaging/PowerShellRequirements.ps1" LogicalName="PowerShellRequirements.ps1" />
   </ItemGroup>
 
   <Import Project="../Genbox.Sdk.Library/Sdk/Sdk.targets" />
