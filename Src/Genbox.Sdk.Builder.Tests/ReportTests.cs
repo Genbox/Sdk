@@ -65,7 +65,7 @@ public sealed class ReportTests
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] settings = [new Solution("Lib.slnx", Package.Tool("Lib")), new PowerShellModule("Module/My.Module/My.Module.psd1") { Projects = ["Lib/Lib.csproj"] }];
-        BuildConfiguration config = ExecutionPlan.List(directory.Root, settings);
+        BuildConfiguration config = BuildConfiguration.List(directory.Root, settings);
 
         string[] rows = ActionReport.Describe(config).ToArray();
         Assert.Equal(3, rows.Length);

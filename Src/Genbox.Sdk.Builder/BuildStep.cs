@@ -1,3 +1,4 @@
+using Genbox.Sdk.Builder.Configuration;
 using Genbox.Sdk.Builder.Infrastructure;
 
 namespace Genbox.Sdk.Builder;
@@ -12,7 +13,16 @@ public abstract class BuildStep
     public string Path { get; }
 
     internal abstract string Kind { get; }
+    internal virtual string DuplicateAdvice => $"Use distinct file names for '{Path}'";
+
     internal abstract void Validate(string location);
+
+    // A project pattern can select any number of files. Every other path selects one.
+    internal virtual string[] Expand(string directory, string location) => [BuildFiles.FullPath(Path, directory)];
+
+    internal abstract ResolvedAction Resolve(string path, string location);
+
+    internal virtual string Id(string path) => System.IO.Path.GetFileNameWithoutExtension(path);
 
     private protected static string Text(string value, string location) => string.IsNullOrWhiteSpace(value) ? throw Error(location, "expected a nonempty string") : value;
 

@@ -10,13 +10,11 @@ internal sealed record ExecutionPlan(
     IReadOnlyDictionary<string, PackageDeclaration> Packages,
     IReadOnlyList<ResolvedAction<Test>> Tests,
     IReadOnlyList<ResolvedAction<Benchmark>> Benchmarks,
-    IReadOnlyList<ModulePlan> Modules)
+    IReadOnlyList<ResolvedAction<PowerShellModule>> Modules)
 {
     private static readonly IReadOnlyDictionary<string, PackageDeclaration> EmptyPackages = ReadOnlyDictionary<string, PackageDeclaration>.Empty;
 
     public bool RunsTests => Tests.Count > 0;
-
-    public static BuildConfiguration List(string directory, IReadOnlyList<BuildStep> actions, string? group = null) => BuildConfiguration.Create(directory, actions, group, step => group == null || (step is Test test && string.Equals(test.Group, group, StringComparison.OrdinalIgnoreCase)));
 
     public static ExecutionPlan Create(string directory, IReadOnlyList<BuildStep> actions, CommandLine options)
     {
@@ -36,19 +34,19 @@ internal sealed record ExecutionPlan(
         };
 
         BuildConfiguration config = BuildConfiguration.Create(directory, actions, options.Group, Uses);
-        IReadOnlyList<ResolvedAction> available = config.Actions;
         bool Matches(ResolvedAction action) => options.Name.Length == 0 || action.Id.Equals(options.Name, StringComparison.OrdinalIgnoreCase);
+        ResolvedAction<T>[] Select<T>(bool all = false) where T : BuildStep => config.Actions.OfType<ResolvedAction<T>>().Where(action => all || Matches(action)).ToArray();
 
         // A named pack keeps every default prerequisite. A named test runs just that project.
-        ResolvedAction<Solution>[] solutions = buildSolutions ? available.OfType<ResolvedAction<Solution>>().Where(action => packs || Matches(action)).ToArray() : [];
-        ResolvedAction<Test>[] tests = available.OfType<ResolvedAction<Test>>().Where(action => packs || Matches(action)).ToArray();
-        ResolvedAction<Benchmark>[] benchmarks = available.OfType<ResolvedAction<Benchmark>>().Where(Matches).ToArray();
-        ModulePlan[] modules = available.OfType<ModulePlan>().Where(Matches).ToArray();
-        ResolvedAction<Solution>[] producers = packs
-            ? available.OfType<ResolvedAction<Solution>>().Where(action => action.Step.Packages.Count > 0 && Matches(action)).ToArray()
-            : [];
+        ResolvedAction<Solution>[] solutions = Select<Solution>(packs);
+        ResolvedAction<Test>[] tests = Select<Test>(packs);
+        ResolvedAction<Benchmark>[] benchmarks = Select<Benchmark>();
+        ResolvedAction<PowerShellModule>[] modules = Select<PowerShellModule>();
+        ResolvedAction<Solution>[] producers = packs ? Select<Solution>().Where(action => action.Step.Packages.Count > 0).ToArray() : [];
 
-        IReadOnlyDictionary<string, PackageDeclaration> packages = packs ? config.IndexPackages(producers) : EmptyPackages;
+        IReadOnlyDictionary<string, PackageDeclaration> packages = packs
+            ? config.IndexPackages().Where(entry => producers.Contains(entry.Value.Solution)).ToDictionary(StringComparer.OrdinalIgnoreCase)
+            : EmptyPackages;
 
         if (packs && producers.Length == 0 && modules.Length == 0)
             throw new InvalidOperationException("No matching packages for pack. Pass the expected packages to a Solution action.");

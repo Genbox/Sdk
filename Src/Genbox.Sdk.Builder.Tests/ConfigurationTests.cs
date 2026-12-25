@@ -72,7 +72,7 @@ public sealed class ConfigurationTests
 
         Assert.Equal(["build", "test", "benchmark"], config.Actions.Select(action => action.Kind));
         Assert.Equal(Path.Combine(config.Directory, "App.slnx"), config.Actions[0].Path);
-        Dictionary<string, PackageDeclaration> packages = config.IndexPackages(config.Actions.OfType<ResolvedAction<Solution>>().ToArray());
+        Dictionary<string, PackageDeclaration> packages = config.IndexPackages();
         Assert.Equal("Lib", Assert.Single(packages).Key);
         Assert.Same(config.Actions[0], packages["LIB"].Solution);
         Assert.Equal(Path.Combine(config.Directory, "Src", "App.Tests", "App.Tests.csproj"), config.Actions[1].Path);
@@ -102,15 +102,15 @@ public sealed class ConfigurationTests
             SmokeTest = "Check.ps1"
         });
 
-        ModulePlan module = Assert.IsType<ModulePlan>(Assert.Single(config.Actions));
+        ResolvedAction<PowerShellModule> module = Assert.IsType<ResolvedAction<PowerShellModule>>(Assert.Single(config.Actions));
         Assert.Equal(Path.Combine(ConfigurationRoot, "Tools.psd1"), module.Path);
-        Assert.Equal(Path.Combine(ConfigurationRoot, "Check.ps1"), module.SmokeTest);
+        Assert.Equal(Path.Combine(ConfigurationRoot, "Check.ps1"), module.Step.SmokeTestPath(ConfigurationRoot));
         Assert.Equal([
             Path.Combine(ConfigurationRoot, "Src", "My.Tool", "My.Tool.csproj"),
             Path.Combine(ConfigurationRoot, "Tool.csproj"),
             Path.Combine(ConfigurationRoot, "Other.FSPROJ"),
             Path.Combine(ConfigurationRoot, "Nested", "Tool.vbproj")
-        ], module.Projects);
+        ], module.Step.ProjectPaths(ConfigurationRoot));
     }
 
     [Theory]
@@ -125,7 +125,7 @@ public sealed class ConfigurationTests
     [MemberData(nameof(InvalidPackages))]
     public void IndexPackages_InvalidPackages_Throws(Package[] packages)
     {
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(TestSessions.PackageSettings(packages)).IndexPackages([]));
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(TestSessions.PackageSettings(packages)).IndexPackages());
         Assert.StartsWith("Build.cs: Actions[0].Packages[", error.Message, StringComparison.Ordinal);
     }
 
@@ -149,7 +149,7 @@ public sealed class ConfigurationTests
         Assert.Equal(OperatingSystem.IsWindows() ? 2 : 1, Create(directory, new Test("*.Tests")).Actions.Count);
     }
 
-    private static BuildConfiguration Create(params BuildStep[] settings) => ExecutionPlan.List(ConfigurationRoot, settings);
+    private static BuildConfiguration Create(params BuildStep[] settings) => BuildConfiguration.List(ConfigurationRoot, settings);
 
-    private static BuildConfiguration Create(TestDirectory directory, params BuildStep[] actions) => ExecutionPlan.List(directory.Root, actions);
+    private static BuildConfiguration Create(TestDirectory directory, params BuildStep[] actions) => BuildConfiguration.List(directory.Root, actions);
 }

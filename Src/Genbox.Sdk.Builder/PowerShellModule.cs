@@ -1,3 +1,6 @@
+using Genbox.Sdk.Builder.Configuration;
+using Genbox.Sdk.Builder.Infrastructure;
+
 namespace Genbox.Sdk.Builder;
 
 /// <summary>Packs a PowerShell module for the PowerShell Gallery during pack: the files in the folder of the manifest, plus the published projects in lib/. The module is named after the manifest file.</summary>
@@ -13,6 +16,7 @@ public sealed class PowerShellModule(string path) : BuildStep(path)
     public string? SmokeTest { get; init; }
 
     internal override string Kind => "powershell-module";
+    internal override string DuplicateAdvice => "Two module manifests cannot have the same file name";
 
     internal override void Validate(string location)
     {
@@ -38,4 +42,10 @@ public sealed class PowerShellModule(string path) : BuildStep(path)
         if (Text(path, location).AsSpan().IndexOfAny('*', '?') >= 0)
             throw Error(location, "expected an explicit path");
     }
+
+    internal override ResolvedAction Resolve(string path, string location) => new ResolvedAction<PowerShellModule>(this, path, location);
+
+    internal string[] ProjectPaths(string directory) => Projects.Select(project => new ProjectSelector(project).Resolve(directory)).ToArray();
+
+    internal string? SmokeTestPath(string directory) => SmokeTest == null ? null : BuildFiles.FullPath(SmokeTest, directory);
 }

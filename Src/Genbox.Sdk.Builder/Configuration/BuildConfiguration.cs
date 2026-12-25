@@ -1,4 +1,3 @@
-using Genbox.Sdk.Builder.Infrastructure;
 using Genbox.Sdk.Builder.Packaging;
 using static Genbox.Sdk.Builder.BuildStep;
 
@@ -10,15 +9,27 @@ internal sealed class BuildConfiguration
     public required string Directory { get; init; }
     public required IReadOnlyList<ResolvedAction> Actions { get; init; }
 
-    public static BuildConfiguration Create(string directory, IReadOnlyList<BuildStep> actions, string? group, Func<BuildStep, bool> include)
+    public static BuildConfiguration List(string directory, IReadOnlyList<BuildStep> steps, string? group = null) =>
+        Create(directory, steps, group, step => group == null || (step is Test test && string.Equals(test.Group, group, StringComparison.OrdinalIgnoreCase)));
+
+    public static BuildConfiguration Create(string directory, IReadOnlyList<BuildStep> steps, string? group, Func<BuildStep, bool> include)
     {
         try
         {
-            List<ResolvedAction> entries = CreateActions(actions, directory, include);
-            if (group != null && entries.Count == 0)
+            List<ResolvedAction> actions = [];
+
+            foreach ((int index, BuildStep step) in steps.Index())
+            {
+                if (include(step))
+                    actions.AddRange(Resolve(step, directory, $"Actions[{index}]"));
+            }
+
+            CheckGroups(actions, steps, directory);
+            CheckNames(actions);
+            if (group != null && actions.Count == 0)
                 throw new InvalidOperationException($"Unknown test group '{group}'. Run 'dotnet Build.cs -- list' to see the configured groups.");
 
-            return new BuildConfiguration { Directory = directory, Actions = entries };
+            return new BuildConfiguration { Directory = directory, Actions = actions };
         }
         catch (InvalidOperationException error)
         {
@@ -26,17 +37,13 @@ internal sealed class BuildConfiguration
         }
     }
 
-    public Dictionary<string, PackageDeclaration> IndexPackages(IReadOnlyCollection<ResolvedAction<Solution>> producers)
+    // A package ID has one owner across all solutions, even when a named pack selects only one of them.
+    public Dictionary<string, PackageDeclaration> IndexPackages()
     {
         Dictionary<string, PackageDeclaration> packages = new Dictionary<string, PackageDeclaration>(StringComparer.OrdinalIgnoreCase);
 
-        // A named pack still checks ownership across all solutions.
-        HashSet<string> allIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
         foreach (ResolvedAction<Solution> action in Actions.OfType<ResolvedAction<Solution>>())
         {
-            bool selected = producers.Contains(action);
-
             for (int i = 0; i < action.Step.Packages.Count; i++)
             {
                 string location = $"Build.cs: {action.Location}.Packages[{i}]";
@@ -44,75 +51,52 @@ internal sealed class BuildConfiguration
                 if (!PackageMetadata.IsValidId(package.Id))
                     throw Error(location, $"invalid NuGet package ID '{package.Id}'");
 
-                if (!allIds.Add(package.Id))
+                if (!packages.TryAdd(package.Id, new PackageDeclaration(action, package)))
                     throw Error(location, $"duplicate package ID '{package.Id}' (IDs are case-insensitive)");
-
-                if (selected)
-                    packages.Add(package.Id, new PackageDeclaration(action, package));
             }
         }
 
         return packages;
     }
 
-    private static List<ResolvedAction> CreateActions(IReadOnlyList<BuildStep> steps, string directory, Func<BuildStep, bool> include)
+    private static IEnumerable<ResolvedAction> Resolve(BuildStep step, string directory, string location)
     {
-        List<ResolvedAction> entries = new List<ResolvedAction>();
-        HashSet<string> ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        step.Validate(location);
+        string[] paths = step.Expand(directory, location);
+        if (paths.Length == 0)
+            throw Error(location, $"the pattern '{step.Path}' of the {step.Kind} action matches no file");
 
-        for (int index = 0; index < steps.Count; index++)
+        foreach (string path in paths)
         {
-            if (!include(steps[index]))
-                continue;
+            ResolvedAction action = step.Resolve(path, location);
+            if (action.Id is "" or "." or "..")
+                throw Error(location, "the input must have a usable filename");
 
-            string location = $"Actions[{index}]";
-            BuildStep step = steps[index];
-            step.Validate(location);
-            string kind = step.Kind;
-            ProjectSelector selector = new ProjectSelector(step.Path);
-            string[] paths = step switch
-            {
-                Test or Benchmark => selector.Expand(directory, location),
-                _ => [BuildFiles.FullPath(step.Path, directory)]
-            };
-
-            if (paths.Length == 0)
-                throw Error(location, $"the pattern '{step.Path}' of the {kind} action matches no file");
-
-            foreach (string path in paths)
-            {
-                string id = step is Benchmark { Name: {} name } ? name : Path.GetFileNameWithoutExtension(path);
-                if (id is "" or "." or "..")
-                    throw Error(location, "the input must have a usable filename");
-
-                if (step is Test test && steps.OfType<Test>().Any(other =>
-                        !string.Equals(other.Group, test.Group, StringComparison.OrdinalIgnoreCase) &&
-                        new ProjectSelector(other.Path).Matches(directory, selector, id)))
-                    throw Error(location, $"test project '{path}' belongs to more than one test group. Check overlapping wildcard entries and ungrouped tests");
-
-                if (!ids.Add(kind + ":" + id))
-                    throw Error(location, $"a second {kind} action is called '{id}'. " + DuplicateAdvice(step));
-
-                entries.Add(step switch
-                {
-                    Solution solution => new ResolvedAction<Solution>(solution, id, path, location),
-                    Test project => new ResolvedAction<Test>(project, id, path, location),
-                    Benchmark benchmark => new ResolvedAction<Benchmark>(benchmark, id, path, location),
-                    PowerShellModule module => new ModulePlan(module, id, path, location,
-                        module.Projects.Select(project => new ProjectSelector(project).Resolve(directory)).ToArray(),
-                        module.SmokeTest == null ? null : BuildFiles.FullPath(module.SmokeTest, directory)),
-                    _ => throw Error(location, "unknown build step")
-                });
-            }
+            yield return action;
         }
-
-        return entries;
     }
 
-    private static string DuplicateAdvice(BuildStep step) => step switch
+    // Compare with every declared test, because the tests of unselected groups are not resolved.
+    private static void CheckGroups(IReadOnlyList<ResolvedAction> actions, IReadOnlyList<BuildStep> steps, string directory)
     {
-        PowerShellModule => "Two module manifests cannot have the same file name",
-        Benchmark when !step.Path.Contains('*', StringComparison.Ordinal) => "Give it another name",
-        _ => $"Use distinct file names for '{step.Path}'"
-    };
+        foreach (ResolvedAction<Test> action in actions.OfType<ResolvedAction<Test>>())
+        {
+            ProjectSelector selector = new ProjectSelector(action.Step.Path);
+            if (steps.OfType<Test>().Any(other =>
+                    !string.Equals(other.Group, action.Step.Group, StringComparison.OrdinalIgnoreCase) &&
+                    new ProjectSelector(other.Path).Matches(directory, selector, action.Id)))
+                throw Error(action.Location, $"test project '{action.Path}' belongs to more than one test group. Check overlapping wildcard entries and ungrouped tests");
+        }
+    }
+
+    private static void CheckNames(IReadOnlyList<ResolvedAction> actions)
+    {
+        HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (ResolvedAction action in actions)
+        {
+            if (!names.Add(action.Kind + ":" + action.Id))
+                throw Error(action.Location, $"a second {action.Kind} action is called '{action.Id}'. {action.Declaration.DuplicateAdvice}");
+        }
+    }
 }

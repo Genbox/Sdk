@@ -1,6 +1,9 @@
 namespace Genbox.Sdk.Builder.Configuration;
 
-internal abstract record ResolvedAction(string Id, string Path, string Location, string Kind);
+internal abstract record ResolvedAction(BuildStep Declaration, string Path, string Location)
+{
+    public string Id => Declaration.Id(Path);
+    public string Kind => Declaration.Kind;
+}
 
-internal sealed record ResolvedAction<T>(T Step, string Id, string Path, string Location)
-    : ResolvedAction(Id, Path, Location, Step.Kind) where T : BuildStep;
+internal sealed record ResolvedAction<T>(T Step, string Path, string Location) : ResolvedAction(Step, Path, Location) where T : BuildStep;

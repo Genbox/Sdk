@@ -47,7 +47,7 @@ public static class BuilderHost
                 new RepositoryUpdater(directory).Run(options.Mode == CommandMode.Apply);
             else
             {
-                BuildConfiguration configuration = ExecutionPlan.List(directory, actions, options.Group);
+                BuildConfiguration configuration = BuildConfiguration.List(directory, actions, options.Group);
                 foreach (string line in ActionReport.Describe(configuration))
                     Console.WriteLine(line);
             }

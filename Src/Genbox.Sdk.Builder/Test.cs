@@ -1,3 +1,5 @@
+using Genbox.Sdk.Builder.Configuration;
+
 namespace Genbox.Sdk.Builder;
 
 /// <summary>Builds and runs a test project.</summary>
@@ -13,4 +15,8 @@ public sealed class Test(string path) : BuildStep(path)
         Text(Path, location + ".Path");
         Identifier(Group, location + ".Group");
     }
+
+    internal override string[] Expand(string directory, string location) => new ProjectSelector(Path).Expand(directory, location);
+
+    internal override ResolvedAction Resolve(string path, string location) => new ResolvedAction<Test>(this, path, location);
 }

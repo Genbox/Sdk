@@ -37,7 +37,7 @@ internal sealed class PowerShellModuleService(BuildSession run)
         run.Summary.AddReport(PowerShellModuleResult.Render(run.Plan.Modules.Select(action => PackModule(action, staging, work, script, packages))));
     }
 
-    private PowerShellModuleResult PackModule(ModulePlan action, string staging, string work, string script, IReadOnlyList<PackageMetadata> packages)
+    private PowerShellModuleResult PackModule(ResolvedAction<PowerShellModule> action, string staging, string work, string script, IReadOnlyList<PackageMetadata> packages)
     {
         string name = action.Id;
         string source = Path.GetDirectoryName(action.Path)!;
@@ -46,9 +46,8 @@ internal sealed class PowerShellModuleService(BuildSession run)
 
         List<PublishedProject> published = [];
 
-        for (int index = 0; index < action.Projects.Count; index++)
+        foreach ((int index, string project) in action.Step.ProjectPaths(run.Root).Index())
         {
-            string project = action.Projects[index];
             string output = Path.Combine(work, name, index.ToString(CultureInfo.InvariantCulture));
             (string targetFileName, string packageId) = run.DotNet.Publish(project, action.Step.Framework, output);
             string assembly = Path.Combine(output, targetFileName);
@@ -65,7 +64,7 @@ internal sealed class PowerShellModuleService(BuildSession run)
         if (prerelease != null)
             arguments.AddRange(["-Prerelease", prerelease]);
 
-        string? smokeTest = action.SmokeTest;
+        string? smokeTest = action.Step.SmokeTestPath(run.Root);
         if (smokeTest != null)
             arguments.AddRange(["-SmokeTest", smokeTest]);
 

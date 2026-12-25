@@ -1,3 +1,5 @@
+using Genbox.Sdk.Builder.Configuration;
+
 namespace Genbox.Sdk.Builder;
 
 /// <summary>Runs a BenchmarkDotNet project.</summary>
@@ -9,6 +11,7 @@ public sealed class Benchmark(string path) : BuildStep(path)
     public IReadOnlyList<string> Filter { get; init; } = ["*"];
 
     internal override string Kind => "benchmark";
+    internal override string DuplicateAdvice => Path.Contains('*', StringComparison.Ordinal) ? base.DuplicateAdvice : "Give it another name";
 
     internal override void Validate(string location)
     {
@@ -26,4 +29,10 @@ public sealed class Benchmark(string path) : BuildStep(path)
                 throw Error(location + ".Filter", "benchmark patterns cannot start with '-'");
         }
     }
+
+    internal override string[] Expand(string directory, string location) => new ProjectSelector(Path).Expand(directory, location);
+
+    internal override ResolvedAction Resolve(string path, string location) => new ResolvedAction<Benchmark>(this, path, location);
+
+    internal override string Id(string path) => Name ?? base.Id(path);
 }

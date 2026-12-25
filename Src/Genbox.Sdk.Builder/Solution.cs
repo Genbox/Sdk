@@ -1,3 +1,4 @@
+using Genbox.Sdk.Builder.Configuration;
 using Genbox.Sdk.Builder.Infrastructure;
 
 namespace Genbox.Sdk.Builder;
@@ -14,4 +15,6 @@ public sealed class Solution(string path, params IReadOnlyList<Package> packages
         if (!BuildFiles.IsSolution(Path) || Path.AsSpan().IndexOfAny('*', '?') >= 0 || System.IO.Path.GetFileNameWithoutExtension(Path).Length == 0)
             throw Error(location + ".Path", "expected a single .slnx file. Convert older solutions with dotnet sln migrate");
     }
+
+    internal override ResolvedAction Resolve(string path, string location) => new ResolvedAction<Solution>(this, path, location);
 }

@@ -69,7 +69,7 @@ public sealed class ExecutionPlanTests
     {
         using TestDirectory directory = new TestDirectory();
         BuildStep[] steps = [new Test("One.Tests") { Group = "Live" }, new Test("Two.Tests") { Group = "LIVE" }];
-        Assert.Equal(2, ExecutionPlan.List(directory.Root, steps, "live").Actions.Count);
+        Assert.Equal(2, BuildConfiguration.List(directory.Root, steps, "live").Actions.Count);
         using BuildSession session = directory.Session(steps, "test", "--group", "lIVE", "--name", "one.tests");
         Assert.EndsWith("One.Tests.csproj", Assert.Single(session.Plan.Tests).Path, StringComparison.Ordinal);
         Assert.Equal("live", Path.GetFileName(session.Output));
@@ -133,11 +133,11 @@ public sealed class ExecutionPlanTests
         using TestDirectory directory = new TestDirectory();
         directory.Write("Src/Cloud.Live/Cloud.Live.csproj");
         BuildStep[] settings = [new Solution("App.slnx"), new Test("*.Missing"), new Test("*.Live") { Group = "live" }, new Benchmark("*.Other")];
-        BuildConfiguration selected = ExecutionPlan.List(directory.Root, settings, "LIVE");
+        BuildConfiguration selected = BuildConfiguration.List(directory.Root, settings, "LIVE");
         Assert.Equal("Cloud.Live", Assert.Single(selected.Actions).Id);
-        InvalidOperationException missing = Assert.Throws<InvalidOperationException>(() => ExecutionPlan.List(directory.Root, settings));
+        InvalidOperationException missing = Assert.Throws<InvalidOperationException>(() => BuildConfiguration.List(directory.Root, settings));
         Assert.Contains("Actions[1]", missing.Message, StringComparison.Ordinal);
-        InvalidOperationException unknown = Assert.Throws<InvalidOperationException>(() => ExecutionPlan.List(directory.Root, settings, "missing"));
+        InvalidOperationException unknown = Assert.Throws<InvalidOperationException>(() => BuildConfiguration.List(directory.Root, settings, "missing"));
         Assert.Contains("dotnet Build.cs -- list", unknown.Message, StringComparison.Ordinal);
     }
 
