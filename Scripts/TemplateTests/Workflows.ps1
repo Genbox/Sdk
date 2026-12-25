@@ -78,7 +78,7 @@ function Get-SharedContract([string]$Uses, [string[]]$Commands, [Collections.Gen
     $action = $path.StartsWith('actions/')
     if ($action) { $path += '/action.yml' }
     $uri = "https://raw.githubusercontent.com/Genbox/.github/$sha/.github/$path"
-    $document = Read-Yaml (Invoke-WebRequest -Uri $uri).Content
+    $document = Read-Yaml (Invoke-WebRequest -Uri $uri -MaximumRetryCount 5 -RetryIntervalSec 5).Content
     if ($action) { return $document['inputs'] ?? @{} }
 
     if (!$document['on'].ContainsKey('workflow_call')) { throw "$Uses is not reusable." }
