@@ -1,6 +1,6 @@
 # Tools started by the template tests share only the cache and CLI home of this test run.
 function Invoke-Tool {
-    param([string]$Command, [string[]]$Arguments, [switch]$ExpectFailure, [string]$Directory = (Get-Location).Path)
+    param([string]$Command, [string[]]$Arguments, [switch]$ExpectFailure, [string]$Directory = (Get-Location).Path, [switch]$Local)
 
     Write-Host "> $Command $($Arguments -join ' ')" -ForegroundColor DarkGray
     $start = [Diagnostics.ProcessStartInfo]::new($Command)
@@ -11,14 +11,16 @@ function Invoke-Tool {
 
     # Git hooks can redirect even git -C and the Git processes launched by Builder to the caller's repository.
     foreach ($key in @($start.Environment.Keys -like 'GIT_*')) { [void]$start.Environment.Remove($key) }
-    $start.Environment['GIT_CONFIG_GLOBAL'] = Join-Path $work 'empty.gitconfig'
+    $start.Environment['GIT_CONFIG_GLOBAL'] = Join-Path $context.Work 'empty.gitconfig'
     $start.Environment['GIT_CONFIG_NOSYSTEM'] = '1'
-    $start.Environment['GIT_CEILING_DIRECTORIES'] = $work
-    $start.Environment['NUGET_PACKAGES'] = Join-Path $work 'nuget'
-    $start.Environment['DOTNET_CLI_HOME'] = Join-Path $work 'home'
+    $start.Environment['GIT_CEILING_DIRECTORIES'] = $context.Work
+    $start.Environment['NUGET_PACKAGES'] = Join-Path $context.Work 'nuget'
+    $start.Environment['DOTNET_CLI_HOME'] = Join-Path $context.Work 'home'
     # A new CLI home otherwise adds its tools directory to the user's PATH permanently.
     $start.Environment['DOTNET_ADD_GLOBAL_TOOLS_TO_PATH'] = 'false'
     $start.Environment['DOTNET_NOLOGO'] = 'true'
+    # Runs the command as on a developer machine, also when CI runs these tests.
+    if ($Local) { foreach ($key in 'GITHUB_ACTIONS', 'CI') { [void]$start.Environment.Remove($key) } }
 
     $process = [Diagnostics.Process]::Start($start)
     try {
@@ -36,9 +38,9 @@ function Invoke-Tool {
 }
 
 function Invoke-DotNet {
-    param([string]$Repository, [string[]]$Arguments, [switch]$ExpectFailure)
+    param([string]$Repository, [string[]]$Arguments, [switch]$ExpectFailure, [switch]$Local)
     # The current directory determines which global.json dotnet uses.
-    return Invoke-Tool dotnet $Arguments -Directory $Repository -ExpectFailure:$ExpectFailure
+    return Invoke-Tool dotnet $Arguments -Directory $Repository -ExpectFailure:$ExpectFailure -Local:$Local
 }
 
 function Save-Commit {

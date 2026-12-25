@@ -28,46 +28,71 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $work = Join-Path ([IO.Path]::GetTempPath()) ('genbox-sdk-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
-$fixtures = Join-Path $PSScriptRoot 'Fixtures'
-$repositories = Join-Path $work 'r'
-$hive = Join-Path $work 'hive'
-$sdkFeed = Join-Path $work 'packages'
-$version = ([xml](Get-Content -LiteralPath (Join-Path $root 'Src/Sdk.Package.props') -Raw)).Project.PropertyGroup.GenboxSdkVersion
-. (Join-Path $PSScriptRoot 'TemplateTools.ps1')
+$sources = @(Join-Path $PSScriptRoot 'TemplateTools.ps1') + (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'TemplateTests') -Filter *.ps1).FullName
+foreach ($source in $sources) { . $source }
 
-. (Join-Path $PSScriptRoot 'TemplateTests/Common.ps1')
-. (Join-Path $PSScriptRoot 'TemplateTests/Workflows.ps1')
-. (Join-Path $PSScriptRoot 'TemplateTests/Library.ps1')
-. (Join-Path $PSScriptRoot 'TemplateTests/SourceGenerator.ps1')
-. (Join-Path $PSScriptRoot 'TemplateTests/PowerShellModule.ps1')
-. (Join-Path $PSScriptRoot 'TemplateTests/Application.ps1')
+# The helpers read this object. Each test group gets a copy with its own repositories directory.
+$context = [pscustomobject]@{
+    Root         = $root
+    Work         = $work
+    Fixtures     = Join-Path $PSScriptRoot 'Fixtures'
+    Hive         = Join-Path $work 'hive'
+    Feed         = Join-Path $work 'packages'
+    Repositories = Join-Path $work 'r'
+    Version      = ([xml](Get-Content -LiteralPath (Join-Path $root 'Src/Sdk.Package.props') -Raw)).Project.PropertyGroup.GenboxSdkVersion
+    Workflows    = [Collections.Concurrent.ConcurrentBag[object]]::new()
+}
+
+# The groups share only the packages and the caches, so they run in any order.
+$groups = @(
+    'Test-LibraryPipeline', 'Test-LibraryPackaging', 'Test-LibraryPublicApi', 'Test-LibraryAnalyzers', 'Test-RepositoryUpdate'
+    'Test-MultiTargetLibrary', 'Test-MinimalLibrary', 'Test-PowerShellModule', 'Test-SourceGenerator', 'Test-MinimalGenerator'
+    'Test-ConsoleApplication', 'Test-ConsoleTool', 'Test-WebApplication', 'Test-TemplateNaming'
+)
+$jobs = @()
 
 # Only clean up a directory this invocation created.
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
-    New-Item -ItemType Directory -Path $repositories, $hive, $sdkFeed | Out-Null
-    $yaml = Initialize-WorkflowTests
-    $workflowDocuments = [Collections.Generic.List[object]]::new()
+    New-Item -ItemType Directory -Path $context.Repositories, $context.Hive, $context.Feed | Out-Null
+    Initialize-WorkflowTests
     $tested = Install-Templates
-    Test-MultiTargetLibrary
-    Test-PowerShellModule
-    Test-SourceGenerator
-    Test-MinimalGenerator
-    Test-Library
-    Test-MinimalLibrary
-    Test-ConsoleApplication
-    Test-ConsoleTool
-    Test-WebApplication
-    Test-TemplateNaming
+
+    # Each build already uses several cores.
+    $limit = [int][Math]::Clamp([Environment]::ProcessorCount / 4, 2, 4)
+    $jobs = foreach ($index in 0..($groups.Count - 1)) {
+        Start-ThreadJob -Name $groups[$index] -ThrottleLimit $limit -ArgumentList $groups[$index], $index, $context, $sources -ScriptBlock {
+            param([string]$Group, [string]$Index, $Shared, [string[]]$Sources)
+            Set-StrictMode -Version Latest
+            $ErrorActionPreference = 'Stop'
+            foreach ($source in $Sources) { . $source }
+            $context = $Shared.PSObject.Copy()
+            # A number keeps the paths short enough for Windows.
+            $context.Repositories = Join-Path $Shared.Repositories $Index
+            New-Item -ItemType Directory -Path $context.Repositories | Out-Null
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            & $Group
+            Write-Host "$Group passed in $([int]$clock.Elapsed.TotalSeconds) s." -ForegroundColor Green
+        }
+    }
+    # Print the output of one group at a time, and let every group finish before failing.
+    $failed = foreach ($job in $jobs) {
+        try { Receive-Job -Job $job -Wait | Out-Host }
+        catch {
+            Write-Host "$($job.Name) failed: $_`n$($_.ScriptStackTrace)" -ForegroundColor Red
+            $job.Name
+        }
+    }
+    if ($failed) { throw "Failed template tests: $($failed -join ', ')." }
 
     if ($ValidateWorkflowPins) {
-        foreach ($file in Get-ChildItem -LiteralPath "$root/.github/workflows" -Filter *.yml) {
-            $workflowDocuments.Add((Read-Workflow $file.FullName))
+        foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root '.github/workflows') -Filter *.yml) {
+            $context.Workflows.Add((Read-Workflow $file.FullName))
         }
-        $help = Invoke-Builder (Join-Path $repositories 'Greetings') @('--help')
+        $help = Invoke-Builder (New-Repository genbox-app Pins) @('--help')
         $commands = [regex]::Matches($help, '(?m)^ +([a-z-]+) +--help\b') | ForEach-Object { $_.Groups[1].Value }
         Assert-That ('test' -in $commands) 'Could not read the packaged Builder commands.'
-        Assert-WorkflowContracts $workflowDocuments $commands
+        Assert-WorkflowContracts $context.Workflows $commands
     }
 
     if ($Packages) {
@@ -77,6 +102,7 @@ try {
 
     Write-Host "`nAll template tests passed." -ForegroundColor Green
 } finally {
+    $jobs | Remove-Job -Force
     if ($Keep) {
         Write-Host "Kept $work"
     } elseif (Test-Path -LiteralPath $work) {

@@ -20,9 +20,9 @@ function Test-SourceGenerator {
 
 function Test-GeneratorConsumer {
     param([string]$Feed)
-    $consumer = Join-Path $repositories 'GeneratorConsumer'
+    $consumer = Join-Path $context.Repositories 'GeneratorConsumer'
     New-Item -ItemType Directory -Path $consumer | Out-Null
-    Copy-Item -LiteralPath (Join-Path $root 'global.json'), (Join-Path $fixtures 'Consumer.csproj') -Destination $consumer
+    Copy-Item -LiteralPath (Join-Path $context.Root 'global.json'), (Join-Path $context.Fixtures 'Consumer.csproj') -Destination $consumer
     Set-Content -LiteralPath (Join-Path $consumer 'Program.cs') -Value 'System.Console.WriteLine(Genbox.Greetings.Greeting.Create("Ada"));'
     # A user-level source mapping can exclude the temporary local feed.
     $config = Join-Path $consumer 'nuget.config'

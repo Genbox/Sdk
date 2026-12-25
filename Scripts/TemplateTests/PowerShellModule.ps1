@@ -1,6 +1,6 @@
 function Test-PowerShellModule {
     # Builder packs the module with the pwsh on PATH, which also runs these tests.
-    $unsupported = & (Join-Path $root 'Src/Genbox.Sdk.Builder/Packaging/PowerShellRequirements.ps1')
+    $unsupported = & (Join-Path $context.Root 'Src/Genbox.Sdk.Builder/Packaging/PowerShellRequirements.ps1')
     if ($unsupported) {
         Write-Warning "Skipping the PowerShell module test: it needs PowerShell 7.4 or later with PSResourceGet 1.1 or later. This is $unsupported."
         return
@@ -12,7 +12,7 @@ function Test-PowerShellModule {
     # The Symbols rule compares the package sources with a public repository, which this one is not.
     Edit-BuildScript $repository 'Package\.Library\("Genbox\.Shell"\)' 'Package.PrivateLibrary("Genbox.Shell")'
     $folder = New-Item -ItemType Directory -Path (Join-Path $repository 'Misc/Genbox.Shell')
-    $source = Join-Path $fixtures 'PowerShellModule'
+    $source = Join-Path $context.Fixtures 'PowerShellModule'
     Copy-Item -LiteralPath (Join-Path $source 'Genbox.Shell.psd1'), (Join-Path $source 'Genbox.Shell.psm1') -Destination $folder.FullName
     Copy-Item -LiteralPath (Join-Path $source 'Test-Module.ps1') -Destination (Join-Path $repository 'Misc')
     Add-BuildAction $repository 'new PowerShellModule("Misc/Genbox.Shell/Genbox.Shell.psd1") { Projects = ["Shell"], SmokeTest = "Misc/Test-Module.ps1" }'

@@ -1,6 +1,6 @@
 # Load the test dependency from the same isolated NuGet cache as the template build.
 function Initialize-WorkflowTests {
-    $project = Join-Path $work 'WorkflowTests.csproj'
+    $project = Join-Path $context.Work 'WorkflowTests.csproj'
     $version = '16.3.0' # YamlDotNet
     @"
 <Project Sdk="Microsoft.NET.Sdk">
@@ -8,17 +8,20 @@ function Initialize-WorkflowTests {
   <ItemGroup><PackageReference Include="YamlDotNet" Version="[$version]" /></ItemGroup>
 </Project>
 "@ | Set-Content -LiteralPath $project
-    Invoke-DotNet $root @('restore', $project) | Out-Null
-    $dll = Join-Path $work "nuget/yamldotnet/$version/lib/net6.0/YamlDotNet.dll"
+    Invoke-DotNet $context.Root @('restore', $project) | Out-Null
+    $dll = Join-Path $context.Work "nuget/yamldotnet/$version/lib/net6.0/YamlDotNet.dll"
     # Loading from bytes leaves the temporary cache removable on Windows.
     [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($dll)) | Out-Null
-    [YamlDotNet.Serialization.DeserializerBuilder]::new().WithDuplicateKeyChecking().Build()
+}
+
+function Read-Yaml([string]$Text) {
+    [YamlDotNet.Serialization.DeserializerBuilder]::new().WithDuplicateKeyChecking().Build().Deserialize($Text)
 }
 
 function Read-Workflow([string]$File) {
     $text = [IO.File]::ReadAllText($File)
     Assert-That ($text -notmatch '(?m)^\s*#(if|else|elif|endif)\b') "$File has unresolved template conditions."
-    $yaml.Deserialize($text)
+    Read-Yaml $text
 }
 
 function Assert-SharedCall($Call, [string]$Target, [hashtable]$Inputs = @{}) {
@@ -53,11 +56,11 @@ function Assert-Workflows([string]$Repository, [string]$Mode, [bool]$HasTests) {
     Assert-That (!$ci.ContainsKey('concurrency') -and $ci['jobs'].Count -eq 1) 'The shared workflow owns concurrency and the runner matrix.'
     $job = @($ci['jobs'].Values)[0]
     Assert-That (!$job.ContainsKey('strategy') -and !$job.ContainsKey('concurrency')) 'The caller must not duplicate the shared matrix or concurrency.'
-    $workflowDocuments.Add($ci)
+    $context.Workflows.Add($ci)
     if (!$publish) { return }
 
     $release = Read-Workflow "$folder/nuget-publish.yml"
-    $workflowDocuments.Add($release)
+    $context.Workflows.Add($release)
     $job = $release['jobs']['publish']
     Assert-That ($release['jobs']['validate']['uses'] -ceq './.github/workflows/ci.yml' -and $job['needs'] -ceq 'validate') 'Publishing requires local CI.'
     Assert-That ($job['environment'] -ceq 'nuget' -and $job['permissions']['id-token'] -ceq 'write') 'NuGet trusted publishing requires the nuget environment and OIDC.'
@@ -75,7 +78,7 @@ function Get-SharedContract([string]$Uses, [string[]]$Commands, [Collections.Gen
     $action = $path.StartsWith('actions/')
     if ($action) { $path += '/action.yml' }
     $uri = "https://raw.githubusercontent.com/Genbox/.github/$sha/.github/$path"
-    $document = $yaml.Deserialize([string](Invoke-WebRequest -Uri $uri).Content)
+    $document = Read-Yaml (Invoke-WebRequest -Uri $uri).Content
     if ($action) { return $document['inputs'] ?? @{} }
 
     if (!$document['on'].ContainsKey('workflow_call')) { throw "$Uses is not reusable." }

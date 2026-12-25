@@ -1,16 +1,6 @@
 function Invoke-Builder {
-    param([string]$Repository, [string[]]$Arguments, [switch]$ExpectFailure)
-    return Invoke-DotNet $Repository (@('Build.cs', '--') + $Arguments) -ExpectFailure:$ExpectFailure
-}
-
-# Runs Builder as on a developer machine, also when CI runs these tests.
-function Invoke-LocalBuilder {
-    param([string]$Repository, [string[]]$Arguments, [switch]$ExpectFailure)
-    $ci = $env:GITHUB_ACTIONS, $env:CI
-    try {
-        $env:GITHUB_ACTIONS = $env:CI = $null
-        return Invoke-Builder $Repository $Arguments -ExpectFailure:$ExpectFailure
-    } finally { $env:GITHUB_ACTIONS, $env:CI = $ci }
+    param([string]$Repository, [string[]]$Arguments, [switch]$ExpectFailure, [switch]$Local)
+    return Invoke-DotNet $Repository (@('Build.cs', '--') + $Arguments) -ExpectFailure:$ExpectFailure -Local:$Local
 }
 
 function Assert-That {
@@ -41,9 +31,9 @@ function New-Repository {
     # Generates a repository from a template and commits it, as versioning needs a commit.
     param([string]$Template, [string]$Name, [string[]]$Options = @(), [ValidateSet('None', 'CI', 'Publish')][string]$Workflows = 'None')
 
-    $path = Join-Path $repositories $Name
+    $path = Join-Path $context.Repositories $Name
     Write-Host "`n== $Template $Name $($Options -join ' ')" -ForegroundColor Cyan
-    Invoke-DotNet $root (@('new', $Template, '--name', $Name, '--output', $path, '--sdk-source', $sdkFeed, "--debug:custom-hive", $hive) + $Options) | Out-Null
+    Invoke-DotNet $context.Root (@('new', $Template, '--name', $Name, '--output', $path, '--sdk-source', $context.Feed, "--debug:custom-hive", $context.Hive) + $Options) | Out-Null
     Assert-That (Test-Path -LiteralPath (Join-Path $path "Src/$Name/packages.lock.json")) "$Name was restored during creation."
     # global.json is strict JSON, so every editor and tool reads it.
     [Text.Json.JsonDocument]::Parse((Get-Content -LiteralPath (Join-Path $path 'global.json') -Raw)).Dispose()
@@ -91,7 +81,7 @@ function Add-BuildAction {
 function Assert-Pins {
     param([string]$Repository)
     $path = Join-Path $Repository 'global.json'
-    $expected = [IO.File]::ReadAllBytes((Join-Path $root 'global.json'))
+    $expected = [IO.File]::ReadAllBytes((Join-Path $context.Root 'global.json'))
     Assert-That ([Linq.Enumerable]::SequenceEqual($expected, [IO.File]::ReadAllBytes($path))) 'global.json differs from the SDK checkout. Check the release pins in the root global.json.'
 }
 
@@ -111,19 +101,19 @@ function Set-PackageMetadata {
 }
 
 function Install-Templates {
-    $commit = Invoke-Tool git @('-C', $root, 'rev-parse', 'HEAD')
-    Write-Host "== Pack Genbox.Sdk $version ($commit)" -ForegroundColor Cyan
+    $commit = Invoke-Tool git @('-C', $context.Root, 'rev-parse', 'HEAD')
+    Write-Host "== Pack Genbox.Sdk $($context.Version) ($commit)" -ForegroundColor Cyan
     # Lock only the SDK restore. Generated repositories create their own lock files on first restore.
-    $packArguments = @('pack', (Join-Path $root 'Genbox.Sdk.slnx'), '--configuration', 'Release', '--artifacts-path', (Join-Path $work 'sdk'), '--output', $sdkFeed, '-p:ContinuousIntegrationBuild=true')
+    $packArguments = @('pack', (Join-Path $context.Root 'Genbox.Sdk.slnx'), '--configuration', 'Release', '--artifacts-path', (Join-Path $context.Work 'sdk'), '--output', $context.Feed, '-p:ContinuousIntegrationBuild=true')
     if ($env:GITHUB_ACTIONS -eq 'true' -or $env:CI -in 'true', '1') {
         $packArguments += '-p:RestoreLockedMode=true'
     }
-    Invoke-DotNet $root $packArguments | Out-Null
-    Assert-That (Test-Path -LiteralPath (Join-Path $work 'sdk/obj/Genbox.Sdk.Builder/project.assets.json')) 'SDK restore uses the temporary artifacts directory.'
+    Invoke-DotNet $context.Root $packArguments | Out-Null
+    Assert-That (Test-Path -LiteralPath (Join-Path $context.Work 'sdk/obj/Genbox.Sdk.Builder/project.assets.json')) 'SDK restore uses the temporary artifacts directory.'
     $expected = 'Genbox.Sdk.Library', 'Genbox.Sdk.Console', 'Genbox.Sdk.Web', 'Genbox.Sdk.Test', 'Genbox.Sdk.Benchmark', 'Genbox.Sdk.Example', 'Genbox.Sdk.SourceGenerator', 'Genbox.Sdk.Build', 'Genbox.Sdk.Builder', 'Genbox.Sdk.Templates'
     foreach ($package in $expected) {
-        $path = Join-Path $sdkFeed "$package.$version.nupkg"
-        Assert-That (Test-Path -LiteralPath $path -PathType Leaf) "$package.$version.nupkg was packed."
+        $path = Join-Path $context.Feed "$package.$($context.Version).nupkg"
+        Assert-That (Test-Path -LiteralPath $path -PathType Leaf) "$package.$($context.Version).nupkg was packed."
         if ($package -notin 'Genbox.Sdk.Builder', 'Genbox.Sdk.Templates') {
             $sdk = Read-Package $path
             Assert-That ($sdk.Metadata.packageTypes.packageType.name -eq 'MSBuildSdk') "$package is an MSBuild SDK."
@@ -143,18 +133,18 @@ function Install-Templates {
             Assert-That (($sdk.Entries -ccontains 'Sdk/Core/Sdk.targets') -ne $build) 'Only role SDKs carry the shared targets.'
         }
         $path
-        $symbols = Join-Path $sdkFeed "$package.$version.snupkg"
+        $symbols = Join-Path $context.Feed "$package.$($context.Version).snupkg"
         if (Test-Path -LiteralPath $symbols -PathType Leaf) { $symbols }
     }
-    Assert-That (!(Test-Path -LiteralPath (Join-Path $sdkFeed "Genbox.Sdk.$version.nupkg"))) 'The shared SDK files have no package of their own.'
-    Invoke-DotNet $root @('new', 'install', (Join-Path $sdkFeed "Genbox.Sdk.Templates.$version.nupkg"), '--debug:custom-hive', $hive) | Out-Null
+    Assert-That (!(Test-Path -LiteralPath (Join-Path $context.Feed "Genbox.Sdk.$($context.Version).nupkg"))) 'The shared SDK files have no package of their own.'
+    Invoke-DotNet $context.Root @('new', 'install', (Join-Path $context.Feed "Genbox.Sdk.Templates.$($context.Version).nupkg"), '--debug:custom-hive', $context.Hive) | Out-Null
 }
 
 function Test-TemplateNaming {
-    $help = Invoke-DotNet $root @('new', 'genbox-library', '--help', '--debug:custom-hive', $hive)
+    $help = Invoke-DotNet $context.Root @('new', 'genbox-library', '--help', '--debug:custom-hive', $context.Hive)
     Assert-That (!$help.Contains('--sdk-version')) 'The package selects the SDK version.'
-    $badge = Join-Path $repositories 'Badge'
-    Invoke-DotNet $root @('new', 'genbox-library', '--name', 'Genbox.My-Project', '--output', $badge, '--tests', 'false', '--no-restore', '--debug:custom-hive', $hive) | Out-Null
+    $badge = Join-Path $context.Repositories 'Badge'
+    Invoke-DotNet $context.Root @('new', 'genbox-library', '--name', 'Genbox.My-Project', '--output', $badge, '--tests', 'false', '--no-restore', '--debug:custom-hive', $context.Hive) | Out-Null
     Assert-Workflows $badge 'Publish' $false
     Assert-That ((Get-Content -LiteralPath (Join-Path $badge 'README.md') -Raw) -cmatch 'nuget\.org/packages/Genbox\.My-Project/') 'The badge keeps the package name and applies the Genbox prefix once.'
     Assert-That ((Get-Content -LiteralPath (Join-Path $badge 'Src/Genbox.My-Project/Greeting.cs') -Raw) -cmatch 'namespace Genbox\.My_Project;') 'The C# namespace sanitizes the hyphen independently of the package name.'
