@@ -50,6 +50,14 @@ $groups = @(
     'Test-MultiTargetLibrary', 'Test-MinimalLibrary', 'Test-PowerShellModule', 'Test-SourceGenerator', 'Test-MinimalGenerator'
     'Test-ConsoleApplication', 'Test-ConsoleTool', 'Test-WebApplication', 'Test-TemplateNaming'
 )
+
+# A group that is missing from the list would never run. The other Test- functions are parts that a group calls.
+$syntax = foreach ($source in $sources) { [Management.Automation.Language.Parser]::ParseFile($source, [ref]$null, [ref]$null) }
+$defined = $syntax.FindAll({ $args[0] -is [Management.Automation.Language.FunctionDefinitionAst] }, $true).Name -like 'Test-*'
+$called = $syntax.FindAll({ $args[0] -is [Management.Automation.Language.CommandAst] }, $true).ForEach({ $_.GetCommandName() })
+$unused = $defined | Where-Object { $_ -notin $groups -and $_ -notin $called }
+if ($unused) { throw "Add these template tests to the groups in Test-Templates.ps1: $($unused -join ', ')." }
+
 $jobs = @()
 
 # Only clean up a directory this invocation created.
