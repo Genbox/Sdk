@@ -28,11 +28,11 @@ Use `SdkRole` conditions on property and item groups in `Src/Directory.Build.pro
 
 A project file and its folder use a short working name, such as `Src/MyLibrary/MyLibrary.csproj`. The SDK adds the public prefix `Genbox.` to three values in every build:
 
-| Value | Result for `MyLibrary.csproj` |
-| --- | --- |
-| `AssemblyName` | `Genbox.MyLibrary` |
-| `RootNamespace` | `Genbox.MyLibrary` |
-| `PackageId` | `Genbox.MyLibrary` |
+| Value           | Result for `MyLibrary.csproj` |
+|-----------------|-------------------------------|
+| `AssemblyName`  | `Genbox.MyLibrary`            |
+| `RootNamespace` | `Genbox.MyLibrary`            |
+| `PackageId`     | `Genbox.MyLibrary`            |
 
 Debug, Release, test, and package builds all produce the same assembly, so the tests run against the assembly that ships. Write `namespace Genbox.MyLibrary;` in the code. A project whose name already starts with the prefix keeps its name. `MyLibrary.Tests` becomes `Genbox.MyLibrary.Tests`, which is the name that the library grants access to its internals.
 
@@ -44,21 +44,21 @@ Set `AssemblyNamePrefix` in `Src/Directory.Build.props` to change the prefix for
 
 Set these switches in repository props or the project body.
 
-| Switch | Default | Effect |
-| --- | --- | --- |
-| `IncludeAnalyzers` | `true` | Analyzer packages, the shared and role analyzer settings, and the banned API lists |
-| `NuGetAudit` | `false` | Check packages for known vulnerabilities during restore |
-| `EnablePublicApiTracking` | `true` | Check API baselines of packaged Library projects from version 1. XML documentation and package validation are independent |
-| `IsPackable` | `true` in Library and SourceGenerator, and in Console with `PackAsTool` | Enables packing, package metadata defaults and the package README |
-| `IncludeMinVer` | the value of `IsPackable` | MinVer derives the version from Git history unless you set `MinVerVersionOverride`. The [shared validation workflow](https://github.com/Genbox/.github/blob/main/.github/workflows/shared-validate.yml) fetches full Git history and leaves version discovery to MinVer. Use one version tag per release commit, such as `1.2.3` or `1.2.3-rc.1`. Builder verifies that release packages match the tag. |
-| `PackageReadmeSource` | the repository `README.md` if present | The README file to pack, relative to the project |
-| `PackageReadmeFile` | the source filename | Path of the README inside the package |
-| `EnableConfigureAwaitFody` | `false` | ConfigureAwait.Fody. See [Analyzers and Fody](#analyzers-and-fody) |
-| `IncludePolyfill` | `false` | Meziantou.Polyfill in Library and SourceGenerator |
-| `IncludeJetBrainsAnnotations` | `false` | JetBrains.Annotations as a private dependency in Library and SourceGenerator |
-| `IncludeBaseProject` | `true` | Infer the sibling project reference in Test, Example and Benchmark |
-| `IncludeInternalsVisibleTo` | `true` | Add friend assemblies in Library, SourceGenerator, Console and Web |
-| `IncludeVerify` | `false` | Verify, its setup, and the check of its conventions in Test |
+| Switch                        | Default                                                                 | Effect                                                                                                                                                                                                                                                                                                                                                                                                  |
+|-------------------------------|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `IncludeAnalyzers`            | `true`                                                                  | Analyzer packages, the shared and role analyzer settings, and the banned API lists                                                                                                                                                                                                                                                                                                                      |
+| `NuGetAudit`                  | `false`                                                                 | Check packages for known vulnerabilities during restore                                                                                                                                                                                                                                                                                                                                                 |
+| `EnablePublicApiTracking`     | `true`                                                                  | Check API baselines of packaged Library projects from version 1. XML documentation and package validation are independent                                                                                                                                                                                                                                                                               |
+| `IsPackable`                  | `true` in Library and SourceGenerator, and in Console with `PackAsTool` | Enables packing, package metadata defaults and the package README                                                                                                                                                                                                                                                                                                                                       |
+| `IncludeMinVer`               | the value of `IsPackable`                                               | MinVer derives the version from Git history unless you set `MinVerVersionOverride`. The [shared validation workflow](https://github.com/Genbox/.github/blob/main/.github/workflows/shared-validate.yml) fetches full Git history and leaves version discovery to MinVer. Use one version tag per release commit, such as `1.2.3` or `1.2.3-rc.1`. Builder verifies that release packages match the tag. |
+| `PackageReadmeSource`         | the repository `README.md` if present                                   | The README file to pack, relative to the project                                                                                                                                                                                                                                                                                                                                                        |
+| `PackageReadmeFile`           | the source filename                                                     | Path of the README inside the package                                                                                                                                                                                                                                                                                                                                                                   |
+| `EnableConfigureAwaitFody`    | `false`                                                                 | ConfigureAwait.Fody. See [Analyzers and Fody](#analyzers-and-fody)                                                                                                                                                                                                                                                                                                                                      |
+| `IncludePolyfill`             | `false`                                                                 | `true` for all polyfills, or a list such as `Index;EmbeddedAttribute`, in Library and SourceGenerator. See [Polyfills](#polyfills)                                                                                                                                                                                                                                                                      |
+| `IncludeJetBrainsAnnotations` | `false`                                                                 | JetBrains.Annotations as a private dependency in Library and SourceGenerator                                                                                                                                                                                                                                                                                                                            |
+| `IncludeBaseProject`          | `true`                                                                  | Infer the sibling project reference in Test, Example and Benchmark                                                                                                                                                                                                                                                                                                                                      |
+| `IncludeInternalsVisibleTo`   | `true`                                                                  | Add friend assemblies in Library, SourceGenerator, Console and Web                                                                                                                                                                                                                                                                                                                                      |
+| `IncludeVerify`               | `false`                                                                 | Verify, its setup, and the check of its conventions in Test                                                                                                                                                                                                                                                                                                                                             |
 
 ## Package versions and project references
 
@@ -76,7 +76,7 @@ Each role package carries the shared analyzer configuration. Library, Test and B
 
 The SDK enables shared and role analyzers by default. Use `Src/Directory.Build.props` for additional analyzer packages and `Src/.editorconfig` for diagnostic severities. Add repository bans in `Src/BannedSymbols.txt` using the [SDK banned API list](../Src/Core/BannedSymbols.txt) format. Local bans extend the SDK list.
 
-The SDK adds `S6640` to `NoWarn` when a project sets `AllowUnsafeBlocks=true`. If any target is `netstandard` and `IncludePolyfill` is off, the SDK suppresses `CA1510` to `CA1513` for every target. Shared guard clauses must compile on frameworks that lack `ArgumentNullException.ThrowIfNull` and related helpers.
+The SDK adds `S6640` to `NoWarn` when a project sets `AllowUnsafeBlocks=true`. If any target is `netstandard`, the SDK suppresses `CA1510` to `CA1513` for every target unless `IncludePolyfill` is `true`. Shared guard clauses must compile on frameworks that lack `ArgumentNullException.ThrowIfNull` and related helpers.
 
 The [Test analyzer configuration](../Src/Genbox.Sdk.Test/Sdk/Genbox.Sdk.Test.globalconfig) disables `CA1062` because xUnit supplies theory arguments. It disables `CA1515` because xUnit needs public test classes, collection definitions and constructor-injected fixtures. It also disables `CA5394` for non-cryptographic test inputs.
 
@@ -98,7 +98,21 @@ The Library SDK treats a missing `ConfigureAwait` call as an error (`CA2007`). U
 
 Set `EnableConfigureAwaitFody=true` to let the SDK add Fody and ConfigureAwait.Fody and configure the weaver. The SDK configures the weaver to add `ConfigureAwait(false)` and suppresses CA2007 for Library projects. Providing `WeaverConfiguration` skips all of these defaults, including the package references.
 
-Meziantou.Polyfill is off by default. Set `IncludePolyfill=true` in a Library or SourceGenerator project to include it as a private build dependency. The source generator supplies missing compiler support types and APIs based on the target framework and references. It remains enabled when shared analyzers are disabled. Use `MeziantouPolyfill_IncludedPolyfills` and `MeziantouPolyfill_ExcludedPolyfills` to select generated polyfills.
+## Polyfills
+
+Polyfills supply compiler support types and APIs that a target framework lacks. They are internal, are off by default, and remain enabled when shared analyzers are disabled. Set `IncludePolyfill=true` in a Library or SourceGenerator project to add every missing one, or list the ones to add:
+
+```xml
+<IncludePolyfill>Index;EmbeddedAttribute</IncludePolyfill>
+```
+
+| Value               | Adds                                                                                             |
+|---------------------|--------------------------------------------------------------------------------------------------|
+| `Index`             | `System.Index`, for `values[^1]` in code shared with targets such as `netstandard2.0`            |
+| `EmbeddedAttribute` | `Microsoft.CodeAnalysis.EmbeddedAttribute`, for `[Embedded]` in targets such as `netstandard2.0` |
+| A documentation ID  | The matching API, such as `T:System.Runtime.CompilerServices.IsExternalInit`                     |
+
+ReSharper and Rider suggest `values[^1]` when any target has `System.Index`, so a library that also targets `netstandard2.0` needs `Index` to accept the suggestion. A documentation ID adds only the APIs that start with it. List the types it depends on too. The compiler hides types marked `[Embedded]` from other assemblies, even friend assemblies. Every polyfill type has this mark, and the attribute comes with any of them. Remove local copies of the types you select. An unknown name fails the build.
 
 ## Tests and reports
 

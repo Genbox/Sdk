@@ -29,6 +29,7 @@
   <Import Project="ProjectReferences.targets" />
   <Import Project="Packaging.targets" Condition="'$(IsPackable)' == 'true'" />
   <Import Project="Analyzers.targets" Condition="'$(IncludeAnalyzers)' == 'true'" />
+  <Import Project="Polyfills.targets" Condition="'$(_GenboxRoleKind)' == 'Library'" />
 
   <ItemGroup Condition="'$(IncludeMinVer)' == 'true'">
     <SdkPackageReference Include="MinVer" Version="8.0.0" PrivateAssets="all" />
@@ -64,7 +65,7 @@
 
   <ItemGroup Condition="'$(_GenboxRoleKind)' == 'Library'">
     <SdkPackageReference Include="JetBrains.Annotations" Version="2026.2.0" PrivateAssets="all" Condition="'$(IncludeJetBrainsAnnotations)' == 'true'" />
-    <SdkPackageReference Include="Meziantou.Polyfill" Version="1.0.177" PrivateAssets="all" Condition="'$(IncludePolyfill)' == 'true'" />
+    <SdkPackageReference Include="Meziantou.Polyfill" Version="1.0.177" PrivateAssets="all" Condition="'$(IncludePolyfill)' != '' AND '$(IncludePolyfill)' != 'false'" />
   </ItemGroup>
 
   <!-- A repository's own reference or central version wins. With central package management, which a Directory.Packages.props turns on, only PackageVersion supplies the version. -->

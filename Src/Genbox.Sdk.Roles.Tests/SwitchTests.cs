@@ -157,6 +157,34 @@ public sealed class SwitchTests
     }
 
     [Theory]
+    [InlineData("true", "")]
+    [InlineData("Index", "T:System.Index|T:System.Diagnostics.CodeAnalysis.NotNullWhenAttribute|T:System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute")]
+    [InlineData("\n  T:System.Range;;\n  embeddedattribute;\n", "T:System.Range|T:System.Diagnostics.CodeAnalysis.NotNullWhenAttribute")]
+    [InlineData("Index;Rnage", null, "Rnage")]
+    [InlineData("true; Index;;T:System.Range;Foo", null, "true, Foo")]
+    public void IncludePolyfill_WithNames_SelectsThemOrFailsForUnknownNames(string value, string? selection, string unknown = "")
+    {
+        using SdkRepository repository = new SdkRepository();
+
+        foreach (string role in (string[])["Library", "SourceGenerator"])
+        {
+            string project = repository.AddProject("Sample" + role, role, $"<PropertyGroup><TargetFramework>netstandard2.0</TargetFramework><IncludePolyfill>{value}</IncludePolyfill></PropertyGroup>");
+            Evaluation result = repository.Evaluate(project, ["MeziantouPolyfill_IncludedPolyfills"], ["PackageReference"], "-t:_GenboxValidatePolyfills");
+
+            if (selection == null)
+            {
+                Assert.NotEqual(0, result.ExitCode);
+                Assert.Contains($"Unknown polyfill in IncludePolyfill: {unknown}. ", result.Output, StringComparison.Ordinal);
+                continue;
+            }
+
+            Assert.Equal(0, result.ExitCode);
+            Assert.Equal(selection, result["MeziantouPolyfill_IncludedPolyfills"]);
+            Assert.Contains("Meziantou.Polyfill", result.Identities("PackageReference"));
+        }
+    }
+
+    [Theory]
     [InlineData("Library", "<IsPackable>false</IsPackable>", "false")]
     [InlineData("Console", "<IsPackable>true</IsPackable>", "true")]
     [InlineData("Console", "<PackAsTool>true</PackAsTool>", "true")]
@@ -180,7 +208,8 @@ public sealed class SwitchTests
     [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>", true, "-p:TargetFramework=netstandard2.0")]
     [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>", true, "-p:TargetFramework=net10.0")]
     [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks><IncludePolyfill>true</IncludePolyfill>", false, "-p:TargetFramework=net10.0")]
-    public void NetStandard_WithoutPolyfill_SuppressesTheThrowHelperRules(string setting, bool suppressed, params string[] arguments)
+    [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks><IncludePolyfill>Index</IncludePolyfill>", true, "-p:TargetFramework=net10.0")]
+    public void NetStandard_WithoutAllPolyfills_SuppressesTheThrowHelperRules(string setting, bool suppressed, params string[] arguments)
     {
         using SdkRepository repository = new SdkRepository();
         string project = repository.AddProject("Sample", "Library", $"<PropertyGroup>{setting}</PropertyGroup>");
@@ -197,6 +226,7 @@ public sealed class SwitchTests
     {
         using SdkRepository repository = new SdkRepository();
         Assert.Empty(Packages("Plain", ""));
+        Assert.Empty(Packages("Off", "<IncludePolyfill>false</IncludePolyfill>"));
         Assert.Equal(["Meziantou.Polyfill"], Packages("Polyfill", "<IncludePolyfill>true</IncludePolyfill>"));
         Assert.Equal(["JetBrains.Annotations"], Packages("Annotations", "<IncludeJetBrainsAnnotations>true</IncludeJetBrainsAnnotations>"));
 

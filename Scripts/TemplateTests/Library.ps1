@@ -148,11 +148,12 @@ function Test-MultiTargetLibrary {
     $xml.Project.PropertyGroup.SelectSingleNode('TargetFramework').InnerText = 'netstandard2.0;net10.0'
     $xml.Save($project)
     $text = [IO.File]::ReadAllText($project) -replace '<(/?)TargetFramework>', '<$1TargetFrameworks>'
+    $text = $text.Replace('</TargetFrameworks>', '</TargetFrameworks><IncludePolyfill>Index</IncludePolyfill>')
     [IO.File]::WriteAllText($project, $text)
     Set-PackageMetadata $multi Multi
-    Copy-Item -LiteralPath (Join-Path $context.Fixtures 'Mood.cs'), (Join-Path $context.Fixtures 'NetOnly.cs') -Destination (Join-Path $multi 'Src/Multi')
+    Copy-Item -LiteralPath (Join-Path $context.Fixtures 'Mood.cs'), (Join-Path $context.Fixtures 'NetOnly.cs'), (Join-Path $context.Fixtures 'LastItem.cs') -Destination (Join-Path $multi 'Src/Multi')
     Invoke-DotNet $multi @('restore', $project) | Out-Null
-    Save-Commit $multi 'Target netstandard2.0 and net10.0 with an enum and a .NET-only API'
+    Save-Commit $multi 'Target netstandard2.0 and net10.0 with an enum, a .NET-only API and an index from the end'
     Invoke-Builder $multi @('pack', '--configuration', 'Release', '--continuous-integration', '--output', 'artifacts/ci') | Out-Null
     $file = Get-ChildItem -LiteralPath (Join-Path $multi 'artifacts/ci/packages') -Filter 'Genbox.Multi.*.nupkg' | Select-Object -First 1
     $package = Read-Package $file.FullName

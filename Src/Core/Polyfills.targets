@@ -1,0 +1,22 @@
+<Project>
+
+  <!--
+    IncludePolyfill is true for every polyfill, or a list of names and documentation IDs. Projects select APIs and never
+    the package that supplies them, so the SDK can change the package. Only this file and its reference in Sdk.targets know it.
+  -->
+  <PropertyGroup Condition="'$(IncludePolyfill)' != '' AND '$(IncludePolyfill)' != 'true' AND '$(IncludePolyfill)' != 'false'">
+    <!-- One separator on each side of every entry. An empty entry would select everything. -->
+    <_GenboxPolyfills>$([System.Text.RegularExpressions.Regex]::Replace(';$(IncludePolyfill);', '[\s;]+', ';'))</_GenboxPolyfills>
+    <!-- The generated Index uses both attributes. -->
+    <_GenboxPolyfills>$([System.Text.RegularExpressions.Regex]::Replace('$(_GenboxPolyfills)', '(?i)(?&lt;=;)Index(?=;)', 'T:System.Index;T:System.Diagnostics.CodeAnalysis.NotNullWhenAttribute;T:System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute'))</_GenboxPolyfills>
+    <!-- The generator cannot select EmbeddedAttribute, but adds it along with any other type. This is a small one. -->
+    <_GenboxPolyfills>$([System.Text.RegularExpressions.Regex]::Replace('$(_GenboxPolyfills)', '(?i)(?&lt;=;)EmbeddedAttribute(?=;)', 'T:System.Diagnostics.CodeAnalysis.NotNullWhenAttribute'))</_GenboxPolyfills>
+    <_GenboxUnknownPolyfills>$([System.Text.RegularExpressions.Regex]::Replace('$(_GenboxPolyfills)', '(?&lt;=;)[TMPF]:[^;]+;', '').Trim(';').Replace(';', ', '))</_GenboxUnknownPolyfills>
+    <MeziantouPolyfill_IncludedPolyfills>$(_GenboxPolyfills.Trim(';').Replace(';', '|'))</MeziantouPolyfill_IncludedPolyfills>
+  </PropertyGroup>
+
+  <Target Name="_GenboxValidatePolyfills" BeforeTargets="CollectPackageReferences;PrepareForBuild" Condition="'$(_GenboxUnknownPolyfills)' != ''">
+    <Error Text="Unknown polyfill in IncludePolyfill: $(_GenboxUnknownPolyfills). Use true for all polyfills, or a list of Index, EmbeddedAttribute and documentation IDs such as T:System.Runtime.CompilerServices.IsExternalInit." />
+  </Target>
+
+</Project>
