@@ -3,8 +3,10 @@
 <!--#if (packaged) -->
 [![NuGet](https://img.shields.io/nuget/v/GenboxPackageId.svg?style=flat-square&label=nuget)](https://www.nuget.org/packages/GenboxPackageId/)
 <!--#endif -->
-[![License](https://img.shields.io/github/license/Genbox/GenboxRawProjectName)](https://github.com/Genbox/GenboxRawProjectName/blob/main/LICENSE.txt)
+<!--#if (includeLicense) -->
+[![License](https://img.shields.io/github/license/Genbox/GenboxRawProjectName?style=flat-square)](https://github.com/Genbox/GenboxRawProjectName/blob/main/LICENSE.txt)
 
+<!--#endif -->
 ## Description
 
 Describe the problem this library solves and where to use it.
@@ -20,9 +22,13 @@ using GenboxPublicNamespace;
 
 Console.WriteLine(Greeting.Create("Ada")); // Hello, Ada!
 ```
-
 <!--#if (examples) -->
+
 Run the example with `dotnet run --project "Src/GenboxRawProjectName.Examples"`.
+<!--#endif -->
+<!--#if (packaged) -->
+
+Run `dotnet Build.cs -- pack` to create the `GenboxPackageId` NuGet package.
 <!--#endif -->
 <!--#if (tests) -->
 

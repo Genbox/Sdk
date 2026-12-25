@@ -43,6 +43,17 @@ function New-Repository {
     Assert-That (($patterns -join ',') -ceq 'Genbox.Sdk.*') 'Local builds map only the SDK package family.'
     $build = Get-Content -LiteralPath (Join-Path $path 'Build.cs') -Raw
     Assert-That ($build -notmatch '(?m)^#(if|else|elif|endif)\b') 'Build.cs has no unresolved template conditions.'
+    # A badge must never lead to a package or a license that the repository does not have.
+    $readme = Get-Content -LiteralPath (Join-Path $path 'README.md') -Raw
+    $id = $Name -replace '^(?!Genbox\.)', 'Genbox.'
+    Assert-That ($readme.Contains("[![NuGet](https://img.shields.io/nuget/v/$id.svg") -eq $build.Contains('Package.')) "$Name has a NuGet badge only when it packs."
+    Assert-That ($readme.Contains("[![License](https://img.shields.io/github/license/Genbox/${Name}?style=flat-square)]") -eq (Test-Path -LiteralPath (Join-Path $path 'LICENSE.txt'))) "$Name has a license badge only with a license."
+    Assert-That (!$readme.Contains('<!--#')) 'README.md has no unresolved template conditions.'
+    foreach ($file in @(Get-Item -LiteralPath (Join-Path $path 'README.md')) + (Get-ChildItem -LiteralPath (Join-Path $path 'Src') -Recurse -Filter '*.csproj')) {
+        $text = Get-Content -LiteralPath $file.FullName -Raw
+        Assert-That ($text -notmatch '(\r?\n){3}|(\r?\n){2}\z') "$Name/$($file.Name) has no stray blank lines."
+        Assert-That ($file.Extension -ne '.csproj' -or $text -cmatch '(?s)\A<Project Sdk="[^"]+">\r?\n.*\n</Project>\s*\z') "$Name/$($file.Name) starts and ends without indentation."
+    }
     if ($build.Contains('Package.')) {
         $preset = switch ($Template) {
             'genbox-library' { 'Library' }
