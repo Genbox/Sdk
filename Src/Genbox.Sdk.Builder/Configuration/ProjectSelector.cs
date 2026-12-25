@@ -8,8 +8,6 @@ internal sealed class ProjectSelector(string input)
     private bool IsPath => input is "." or ".." || input.AsSpan().IndexOfAny('/', '\\') >= 0 || Path.GetExtension(input).EndsWith("proj", StringComparison.OrdinalIgnoreCase);
     private bool IsPattern => input.Contains('*', StringComparison.Ordinal);
 
-    private string ProjectName => IsPath ? Path.GetFileNameWithoutExtension(input.Replace('\\', '/')) : input;
-
     public string Resolve(string directory) => IsPath ? BuildFiles.FullPath(input, directory) : ConventionalPath(directory, input);
 
     public string[] Expand(string directory, string location)
@@ -31,22 +29,6 @@ internal sealed class ProjectSelector(string input)
     {
         if (input.Contains('?', StringComparison.Ordinal) || (IsPattern && IsPath))
             throw BuildStep.Error(location + ".Path", "use a project name pattern such as '*.Tests' or an explicit project path");
-    }
-
-    // Only explicit paths can refer to projects outside the conventional Src layout.
-    public bool Matches(string directory, ProjectSelector selected, string id)
-    {
-        if (IsPath && selected.IsPath)
-            return BuildFiles.PathComparer.Equals(Resolve(directory), selected.Resolve(directory));
-
-        if (IsPattern ? !MatchesName(id) : !BuildFiles.PathComparer.Equals(ProjectName, id))
-            return false;
-
-        if (!IsPath && !selected.IsPath)
-            return true;
-
-        string path = IsPath ? Resolve(directory) : selected.Resolve(directory);
-        return BuildFiles.PathComparer.Equals(path, ConventionalPath(directory, id));
     }
 
     private bool MatchesName(string name) => FileSystemName.MatchesSimpleExpression(input, name, OperatingSystem.IsWindows());

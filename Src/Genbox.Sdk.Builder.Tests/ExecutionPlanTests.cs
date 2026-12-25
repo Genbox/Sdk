@@ -118,6 +118,21 @@ public sealed class ExecutionPlanTests
     }
 
     [Fact]
+    public void Create_InactiveGroupWithInvalidPattern_ReportsItsLocation()
+    {
+        using TestDirectory directory = new TestDirectory();
+        BuildStep[] settings = [new Test("Unit.Tests"), new Test("Src/*.Live") { Group = "live" }];
+        using BuildSession build = directory.Session([new Solution("App.slnx"), .. settings], "build");
+
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+        {
+            using BuildSession session = directory.Session(settings, "test");
+        });
+
+        Assert.StartsWith("Build.cs: Actions[1].Path:", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Create_InactiveGroupWildcard_ClaimsOnlyConventionalProjects()
     {
         using TestDirectory directory = new TestDirectory();

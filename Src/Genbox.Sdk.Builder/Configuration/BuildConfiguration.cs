@@ -1,3 +1,4 @@
+using Genbox.Sdk.Builder.Infrastructure;
 using Genbox.Sdk.Builder.Packaging;
 using static Genbox.Sdk.Builder.BuildStep;
 
@@ -21,7 +22,7 @@ internal sealed class BuildConfiguration
             foreach ((int index, BuildStep step) in steps.Index())
             {
                 if (include(step))
-                    actions.AddRange(Resolve(step, directory, $"Actions[{index}]"));
+                    actions.AddRange(Resolve(step, directory, Location(index)));
             }
 
             CheckGroups(actions, steps, directory);
@@ -59,6 +60,8 @@ internal sealed class BuildConfiguration
         return packages;
     }
 
+    private static string Location(int index) => $"Actions[{index}]";
+
     private static IEnumerable<ResolvedAction> Resolve(BuildStep step, string directory, string location)
     {
         step.Validate(location);
@@ -76,16 +79,24 @@ internal sealed class BuildConfiguration
         }
     }
 
-    // Compare with every declared test, because the tests of unselected groups are not resolved.
+    // Expand every declared test, because the tests of unselected groups are not resolved.
     private static void CheckGroups(IReadOnlyList<ResolvedAction> actions, IReadOnlyList<BuildStep> steps, string directory)
     {
-        foreach (ResolvedAction<Test> action in actions.OfType<ResolvedAction<Test>>())
+        ResolvedAction<Test>[] tests = actions.OfType<ResolvedAction<Test>>().ToArray();
+        if (tests.Length == 0)
+            return;
+
+        foreach ((int index, BuildStep step) in steps.Index())
         {
-            ProjectSelector selector = new ProjectSelector(action.Step.Path);
-            if (steps.OfType<Test>().Any(other =>
-                    !string.Equals(other.Group, action.Step.Group, StringComparison.OrdinalIgnoreCase) &&
-                    new ProjectSelector(other.Path).Matches(directory, selector, action.Id)))
-                throw Error(action.Location, $"test project '{action.Path}' belongs to more than one test group. Check overlapping wildcard entries and ungrouped tests");
+            if (step is not Test other)
+                continue;
+
+            string[] paths = other.Expand(directory, Location(index));
+            ResolvedAction<Test>? shared = Array.Find(tests, action =>
+                !string.Equals(other.Group, action.Step.Group, StringComparison.OrdinalIgnoreCase) && paths.Contains(action.Path, BuildFiles.PathComparer));
+
+            if (shared != null)
+                throw Error(shared.Location, $"test project '{shared.Path}' belongs to more than one test group. Check overlapping wildcard entries and ungrouped tests");
         }
     }
 
