@@ -41,7 +41,7 @@ public sealed class ModuleIntegrationTests : IDisposable
     {
         string module = Path.Combine(_directory.Root, "Module", "Test.Module");
         _directory.Write("Module/Test.Module/Test.Module.psd1", manifest);
-        _directory.Write("Module/Test.Module/Test.Module.psm1", "function Get-Greeting([string]$Name) { \"Hello, $Name\" }\n");
+        _directory.Write("Module/Test.Module/Test.Module.psm1", """function Get-Greeting([string]$Name) { "Hello, $Name" }""");
         return module;
     }
 
@@ -193,7 +193,10 @@ public sealed class ModuleIntegrationTests : IDisposable
     {
         RequirePowerShell();
         WriteLibrary("<Version>1.2.3-alpha.0.5</Version>");
-        const string psm1 = "Add-Type -Path (Join-Path $PSScriptRoot 'lib/Lib.dll')\nfunction Get-Greeting([string]$Name) { [Greeter]::Hello($Name) }\n";
+        const string psm1 = """
+                            Add-Type -Path (Join-Path $PSScriptRoot 'lib/Lib.dll')
+                            function Get-Greeting([string]$Name) { [Greeter]::Hello($Name) }
+                            """;
         WriteModule();
         _directory.Write("Module/Test.Module/Test.Module.psm1", psm1);
         _directory.Write("Module/Second.Module/Second.Module.psd1", Manifest.Replace("Test.Module.psm1", "Second.Module.psm1", StringComparison.Ordinal));

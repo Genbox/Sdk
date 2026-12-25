@@ -18,7 +18,7 @@ public sealed class PowerShellModuleTests : IDisposable
         File.Delete(path);
         using ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Create);
         using StreamWriter writer = new StreamWriter(archive.CreateEntry(id + ".nuspec").Open());
-        writer.Write($"<package xmlns=\"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd\"><metadata><id>{id}</id><version>{version}</version><description>Greets people.</description></metadata></package>");
+        writer.Write($"""<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"><metadata><id>{id}</id><version>{version}</version><description>Greets people.</description></metadata></package>""");
         return path;
     }
 

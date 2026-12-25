@@ -158,7 +158,7 @@ internal sealed class PackageService(BuildSession run)
 
             string id = library.Name[..library.Name.LastIndexOf('/')];
             if (missing.Contains(id))
-                throw new InvalidOperationException($"{package.Metadata.Id} depends on project package '{id}', which was not produced. Pack that project, use a PackageReference for an independently published dependency, or set PrivateAssets=\"all\" on a private reference.");
+                throw new InvalidOperationException($"""{package.Metadata.Id} depends on project package '{id}', which was not produced. Pack that project, use a PackageReference for an independently published dependency, or set PrivateAssets="all" on a private reference.""");
         }
     }
 

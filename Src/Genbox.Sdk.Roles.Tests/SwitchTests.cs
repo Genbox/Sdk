@@ -94,9 +94,9 @@ public sealed class SwitchTests
     }
 
     [Theory]
-    [InlineData("<PackageReference Include=\"Verify.XunitV3\" Version=\"33.9.0\" />", "OpenSource")]
-    [InlineData("<PackageReference Include=\"Verify\" Version=\"33.9.0\" />", "OpenSource")]
-    [InlineData("<PackageReference Include=\"Verifier\" Version=\"1.0.0\" />", "")]
+    [InlineData("""<PackageReference Include="Verify.XunitV3" Version="33.9.0" />""", "OpenSource")]
+    [InlineData("""<PackageReference Include="Verify" Version="33.9.0" />""", "OpenSource")]
+    [InlineData("""<PackageReference Include="Verifier" Version="1.0.0" />""", "")]
     public void VerifyReference_InLibraryProject_DefaultsToOpenSource(string reference, string exemption)
     {
         using SdkRepository repository = new SdkRepository();
@@ -126,7 +126,7 @@ public sealed class SwitchTests
             repository.AddFile(file, $"<Project><PropertyGroup>{declaration}</PropertyGroup></Project>");
 
         string body = file == null ? declaration : "";
-        string project = repository.AddProject("Sample", "Library", $"<PropertyGroup><TargetFramework>net10.0</TargetFramework>{body}</PropertyGroup><ItemGroup><PackageReference Include=\"Verify.XunitV3\" Version=\"33.9.0\" /></ItemGroup>");
+        string project = repository.AddProject("Sample", "Library", $"""<PropertyGroup><TargetFramework>net10.0</TargetFramework>{body}</PropertyGroup><ItemGroup><PackageReference Include="Verify.XunitV3" Version="33.9.0" /></ItemGroup>""");
         Evaluation evaluation = repository.Evaluate(project, ["Verify_SponsorshipExemption", "Verify_SponsorshipExemptionUntil"], null, "-t:BeforeBuild");
 
         Assert.Equal(exemption, evaluation["Verify_SponsorshipExemption"]);

@@ -34,7 +34,7 @@ public sealed class PackageTests : IDisposable
             using ZipArchive archive = ZipFile.Open(Path.Combine(packages, fileName + extension), ZipArchiveMode.Create);
             archive.CreateEntry(entry);
             using StreamWriter writer = new StreamWriter(archive.CreateEntry(id + ".nuspec").Open());
-            writer.Write($"<package xmlns=\"http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd\"><metadata><id>{id}</id><version>{version}</version><authors></authors><description>{description}</description><tags>{tags}</tags>{dependencies}</metadata></package>");
+            writer.Write($"""<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"><metadata><id>{id}</id><version>{version}</version><authors></authors><description>{description}</description><tags>{tags}</tags>{dependencies}</metadata></package>""");
         }
 
         WriteArchive(".nupkg", asset);
