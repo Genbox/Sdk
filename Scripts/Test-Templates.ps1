@@ -70,15 +70,16 @@ try {
     # Each build already uses several cores.
     $limit = [int][Math]::Clamp([Environment]::ProcessorCount / 4, 2, 4)
     $jobs = foreach ($index in 0..($groups.Count - 1)) {
-        Start-ThreadJob -Name $groups[$index] -ThrottleLimit $limit -ArgumentList $groups[$index], $index, $context, $sources -ScriptBlock {
-            param([string]$Group, [string]$Index, $Shared, [string[]]$Sources)
+        # Copy before starting the job, because PowerShell objects are not thread-safe.
+        $copy = $context.PSObject.Copy()
+        # A number keeps the paths short enough for Windows.
+        $copy.Repositories = Join-Path $context.Repositories $index
+        New-Item -ItemType Directory -Path $copy.Repositories | Out-Null
+        Start-ThreadJob -Name $groups[$index] -ThrottleLimit $limit -ArgumentList $groups[$index], $copy, $sources -ScriptBlock {
+            param([string]$Group, $Context, [string[]]$Sources)
             Set-StrictMode -Version Latest
             $ErrorActionPreference = 'Stop'
             foreach ($source in $Sources) { . $source }
-            $context = $Shared.PSObject.Copy()
-            # A number keeps the paths short enough for Windows.
-            $context.Repositories = Join-Path $Shared.Repositories $Index
-            New-Item -ItemType Directory -Path $context.Repositories | Out-Null
             $clock = [Diagnostics.Stopwatch]::StartNew()
             & $Group
             Write-Host "$Group passed in $([int]$clock.Elapsed.TotalSeconds) s." -ForegroundColor Green
