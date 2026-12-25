@@ -1,5 +1,8 @@
 # Genbox.Sdk
 
+[![NuGet](https://img.shields.io/nuget/v/Genbox.Sdk.Templates.svg?style=flat-square&label=nuget)](https://www.nuget.org/packages/Genbox.Sdk.Templates/)
+[![License](https://img.shields.io/github/license/Genbox/Sdk)](https://github.com/Genbox/Sdk/blob/main/LICENSE.txt)
+
 Genbox.Sdk is the baseline for Genbox repositories. It has three parts that share one version:
 
 | Part | Package | Purpose |
