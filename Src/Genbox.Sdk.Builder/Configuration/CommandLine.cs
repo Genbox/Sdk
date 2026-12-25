@@ -85,8 +85,11 @@ internal sealed class CommandLine
             string name = separator < 0 ? arg : arg[..separator];
             string? value = separator < 0 ? null : arg[(separator + 1)..];
             CommandLineOption? option = Array.Find(Options, option => option.Name == name);
-            if (option == null || (option.ValueName == null && value != null))
+            if (option == null)
                 throw new InvalidOperationException($"Unknown option: {arg}. Run with --help to list the options.");
+
+            if (option.ValueName == null && value != null)
+                throw new InvalidOperationException($"{name} takes no value.");
 
             if (!seen.Add(option) && !option.Repeatable)
                 throw new InvalidOperationException($"Duplicate option: {name}");
