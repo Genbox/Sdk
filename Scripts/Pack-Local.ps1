@@ -22,7 +22,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $Packages = [IO.Path]::GetFullPath($(if ($Packages) { $Packages } else { Join-Path $root 'artifacts/packages' }), (Get-Location).Path)
-$base = ([xml](Get-Content -LiteralPath (Join-Path $root 'Src/Sdk.Package.props') -Raw)).Project.PropertyGroup.GenboxSdkVersion
+. (Join-Path $PSScriptRoot 'SdkVersion.ps1')
+$base = Get-SdkVersion $root
 $version = "$base-local.$(Get-Date -AsUTC -Format yyyyMMddHHmmssfff).g$([guid]::NewGuid().ToString('N').Substring(0, 8))"
 
 $localPins = Join-Path $root "artifacts/pins/$version/global.json"

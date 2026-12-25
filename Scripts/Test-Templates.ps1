@@ -29,6 +29,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $work = Join-Path ([IO.Path]::GetTempPath()) ('genbox-sdk-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $sources = @(Join-Path $PSScriptRoot 'TemplateTools.ps1') + (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'TemplateTests') -Filter *.ps1).FullName
+. (Join-Path $PSScriptRoot 'SdkVersion.ps1')
 foreach ($source in $sources) { . $source }
 
 # The helpers read this object. Each test group gets a copy with its own repositories directory.
@@ -39,7 +40,7 @@ $context = [pscustomobject]@{
     Hive         = Join-Path $work 'hive'
     Feed         = Join-Path $work 'packages'
     Repositories = Join-Path $work 'r'
-    Version      = ([xml](Get-Content -LiteralPath (Join-Path $root 'Src/Sdk.Package.props') -Raw)).Project.PropertyGroup.GenboxSdkVersion
+    Version      = Get-SdkVersion $root
     Workflows    = [Collections.Concurrent.ConcurrentBag[object]]::new()
 }
 

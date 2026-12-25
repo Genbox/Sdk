@@ -8,7 +8,7 @@ function Write-LocalPins([string]$Source, [string]$Destination, [string]$Version
     [IO.File]::WriteAllText($Destination, $json.ToJsonString($options).ReplaceLineEndings("`n") + "`n")
 }
 
-function Write-LocalConfig([string]$Repository, [string]$Packages, [string]$Destination) {
+function Write-LocalConfig([string]$Repository, [string]$Packages) {
     $config = Join-Path $Repository 'nuget.config'
     $sources = $null
     if (Test-Path -LiteralPath $config -PathType Leaf) {
