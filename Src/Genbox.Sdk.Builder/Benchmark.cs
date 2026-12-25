@@ -32,7 +32,7 @@ public sealed class Benchmark(string path) : BuildStep(path)
 
     internal override string[] Expand(string directory, string location) => new ProjectSelector(Path).Expand(directory, location);
 
-    internal override ResolvedAction Resolve(string path, string location) => new ResolvedAction<Benchmark>(this, path, location);
+    internal override ResolvedAction Resolve(string directory, string path, string location) => new ResolvedAction<Benchmark>(this, path, location);
 
     internal override string Id(string path) => Name ?? base.Id(path);
 }

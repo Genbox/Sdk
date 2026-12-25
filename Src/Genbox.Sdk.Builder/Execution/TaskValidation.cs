@@ -25,12 +25,12 @@ internal sealed class TaskValidation(BuildSession session)
         Inputs(BuildCommand.Test, plan.Tests);
         Inputs(BuildCommand.Benchmark, plan.Benchmarks);
 
-        foreach (ResolvedAction<PowerShellModule> module in plan.Modules)
+        foreach (ResolvedModule module in plan.Modules)
         {
-            foreach (string path in module.Step.ProjectPaths(session.Root).Prepend(module.Path))
+            foreach (string path in module.Projects.Prepend(module.Path))
                 Input(BuildCommand.Pack, module, path);
 
-            if (module.Step.SmokeTestPath(session.Root) is {} smokeTest)
+            if (module.SmokeTest is {} smokeTest)
                 Require(BuildCommand.Pack, File.Exists(smokeTest), $"{module.Location}: configured smoke test does not exist: {smokeTest}");
         }
 

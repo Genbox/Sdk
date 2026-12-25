@@ -16,5 +16,5 @@ public sealed class Solution(string path, params IReadOnlyList<Package> packages
             throw Error(location + ".Path", "expected a single .slnx file. Convert older solutions with dotnet sln migrate");
     }
 
-    internal override ResolvedAction Resolve(string path, string location) => new ResolvedAction<Solution>(this, path, location);
+    internal override ResolvedAction Resolve(string directory, string path, string location) => new ResolvedAction<Solution>(this, path, location);
 }

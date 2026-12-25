@@ -20,7 +20,7 @@ internal sealed class PowerShellModuleService(BuildSession run)
         run.Summary.AddReport(PowerShellModuleResult.Render(run.Plan.Modules.Select(action => PackModule(action, staging, work, script, packages))));
     }
 
-    private PowerShellModuleResult PackModule(ResolvedAction<PowerShellModule> action, string staging, string work, string script, IReadOnlyList<PackageMetadata> packages)
+    private PowerShellModuleResult PackModule(ResolvedModule action, string staging, string work, string script, IReadOnlyList<PackageMetadata> packages)
     {
         string name = action.Id;
         string source = Path.GetDirectoryName(action.Path)!;
@@ -35,7 +35,7 @@ internal sealed class PowerShellModuleService(BuildSession run)
 
         // Each compression has its own destination, so another module cannot mask missing or extra files.
         string destination = Directory.CreateDirectory(Path.Combine(work, name, "package")).FullName;
-        IReadOnlyList<string> checks = Compress(script, target, destination, moduleVersion, prerelease, action.Step.SmokeTestPath(run.Root));
+        IReadOnlyList<string> checks = Compress(script, target, destination, moduleVersion, prerelease, action.SmokeTest);
         string package = CheckPackage(action.Location, destination, name, packageVersion, run.ReleaseValidation);
         long size = new FileInfo(package).Length;
         string feed = Directory.CreateDirectory(Path.Combine(staging, "packages")).FullName;
@@ -44,7 +44,7 @@ internal sealed class PowerShellModuleService(BuildSession run)
         return new PowerShellModuleResult(name, packageVersion, prerelease, libraries, size, checks);
     }
 
-    private PublishedProject[] PublishProjects(ResolvedAction<PowerShellModule> action, string work) => action.Step.ProjectPaths(run.Root).Select((project, index) =>
+    private PublishedProject[] PublishProjects(ResolvedModule action, string work) => action.Projects.Select((project, index) =>
     {
         string output = Path.Combine(work, index.ToString(CultureInfo.InvariantCulture));
         (string targetFileName, string packageId) = run.DotNet.Publish(project, action.Step.Framework, output);

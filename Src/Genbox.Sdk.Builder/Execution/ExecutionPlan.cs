@@ -10,7 +10,7 @@ internal sealed record ExecutionPlan(
     IReadOnlyDictionary<string, PackageDeclaration> Packages,
     IReadOnlyList<ResolvedAction<Test>> Tests,
     IReadOnlyList<ResolvedAction<Benchmark>> Benchmarks,
-    IReadOnlyList<ResolvedAction<PowerShellModule>> Modules)
+    IReadOnlyList<ResolvedModule> Modules)
 {
     private static readonly IReadOnlyDictionary<string, PackageDeclaration> EmptyPackages = ReadOnlyDictionary<string, PackageDeclaration>.Empty;
 
@@ -35,14 +35,14 @@ internal sealed record ExecutionPlan(
 
         BuildConfiguration config = BuildConfiguration.Create(directory, actions, options.Group, Uses);
         bool Matches(ResolvedAction action) => options.Name == null || action.Id.Equals(options.Name, StringComparison.OrdinalIgnoreCase);
-        ResolvedAction<T>[] Select<T>(bool all = false) where T : BuildStep => config.Actions.OfType<ResolvedAction<T>>().Where(action => all || Matches(action)).ToArray();
+        T[] Select<T>(bool all = false) where T : ResolvedAction => config.Actions.OfType<T>().Where(action => all || Matches(action)).ToArray();
 
         // A named pack keeps every default prerequisite. A named test runs just that project.
-        ResolvedAction<Solution>[] solutions = Select<Solution>(packs);
-        ResolvedAction<Test>[] tests = Select<Test>(packs);
-        ResolvedAction<Benchmark>[] benchmarks = Select<Benchmark>();
-        ResolvedAction<PowerShellModule>[] modules = Select<PowerShellModule>();
-        ResolvedAction<Solution>[] producers = packs ? Select<Solution>().Where(action => action.Step.Packages.Count > 0).ToArray() : [];
+        ResolvedAction<Solution>[] solutions = Select<ResolvedAction<Solution>>(packs);
+        ResolvedAction<Test>[] tests = Select<ResolvedAction<Test>>(packs);
+        ResolvedAction<Benchmark>[] benchmarks = Select<ResolvedAction<Benchmark>>();
+        ResolvedModule[] modules = Select<ResolvedModule>();
+        ResolvedAction<Solution>[] producers = packs ? Select<ResolvedAction<Solution>>().Where(action => action.Step.Packages.Count > 0).ToArray() : [];
 
         IReadOnlyDictionary<string, PackageDeclaration> packages = packs
             ? config.IndexPackages().Where(entry => producers.Contains(entry.Value.Solution)).ToDictionary(StringComparer.OrdinalIgnoreCase)

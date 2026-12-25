@@ -71,7 +71,7 @@ internal sealed class BuildConfiguration
 
         foreach (string path in paths)
         {
-            ResolvedAction action = step.Resolve(path, location);
+            ResolvedAction action = step.Resolve(directory, path, location);
             if (action.Id is "" or "." or "..")
                 throw Error(location, "the input must have a usable filename");
 

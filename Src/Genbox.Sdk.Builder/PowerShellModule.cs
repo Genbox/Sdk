@@ -43,9 +43,7 @@ public sealed class PowerShellModule(string path) : BuildStep(path)
             throw Error(location, "expected an explicit path");
     }
 
-    internal override ResolvedAction Resolve(string path, string location) => new ResolvedAction<PowerShellModule>(this, path, location);
-
-    internal string[] ProjectPaths(string directory) => Projects.Select(project => new ProjectSelector(project).Resolve(directory)).ToArray();
-
-    internal string? SmokeTestPath(string directory) => SmokeTest == null ? null : BuildFiles.FullPath(SmokeTest, directory);
+    internal override ResolvedAction Resolve(string directory, string path, string location) => new ResolvedModule(this, path, location,
+        Projects.Select(project => new ProjectSelector(project).Resolve(directory)).ToArray(),
+        SmokeTest == null ? null : BuildFiles.FullPath(SmokeTest, directory));
 }

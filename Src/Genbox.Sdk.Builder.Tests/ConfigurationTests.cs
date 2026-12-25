@@ -102,15 +102,15 @@ public sealed class ConfigurationTests
             SmokeTest = "Check.ps1"
         });
 
-        ResolvedAction<PowerShellModule> module = Assert.IsType<ResolvedAction<PowerShellModule>>(Assert.Single(config.Actions));
+        ResolvedModule module = Assert.IsType<ResolvedModule>(Assert.Single(config.Actions));
         Assert.Equal(Path.Combine(ConfigurationRoot, "Tools.psd1"), module.Path);
-        Assert.Equal(Path.Combine(ConfigurationRoot, "Check.ps1"), module.Step.SmokeTestPath(ConfigurationRoot));
+        Assert.Equal(Path.Combine(ConfigurationRoot, "Check.ps1"), module.SmokeTest);
         Assert.Equal([
             Path.Combine(ConfigurationRoot, "Src", "My.Tool", "My.Tool.csproj"),
             Path.Combine(ConfigurationRoot, "Tool.csproj"),
             Path.Combine(ConfigurationRoot, "Other.FSPROJ"),
             Path.Combine(ConfigurationRoot, "Nested", "Tool.vbproj")
-        ], module.Step.ProjectPaths(ConfigurationRoot));
+        ], module.Projects);
     }
 
     [Theory]

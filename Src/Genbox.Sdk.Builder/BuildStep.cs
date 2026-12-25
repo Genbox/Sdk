@@ -20,7 +20,7 @@ public abstract class BuildStep
     // A project pattern can select any number of files. Every other path selects one.
     internal virtual string[] Expand(string directory, string location) => [BuildFiles.FullPath(Path, directory)];
 
-    internal abstract ResolvedAction Resolve(string path, string location);
+    internal abstract ResolvedAction Resolve(string directory, string path, string location);
 
     internal virtual string Id(string path) => System.IO.Path.GetFileNameWithoutExtension(path);
 
