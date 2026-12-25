@@ -4,23 +4,11 @@ using System.Text;
 
 namespace Genbox.Sdk.Builder.Infrastructure;
 
-internal sealed class ProcessRunner(Action<string>? observe = null)
+internal sealed class ProcessRunner(Action<string>? observe = null) : IProcessRunner
 {
     public void Run(string executable, IEnumerable<string> arguments, string directory) => Execute(executable, arguments, directory, null);
 
-    // Keep stderr out of machine-readable stdout.
     public string Capture(string executable, IEnumerable<string> arguments, string directory) => Execute(executable, arguments, directory, new StringBuilder());
-
-    // Disabling rename detection gives each NUL-delimited entry one status prefix and one path.
-    public string[] GitChanges(string directory, IEnumerable<string> paths, bool includeIgnored = false)
-    {
-        List<string> arguments = ["--no-optional-locks", "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"];
-        if (includeIgnored)
-            arguments.Add("--ignored");
-
-        string status = Capture("git", [.. arguments, "--", .. paths], directory);
-        return status.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(entry => entry[3..]).ToArray();
-    }
 
     private string Execute(string executable, IEnumerable<string> arguments, string directory, StringBuilder? stdout)
     {

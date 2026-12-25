@@ -7,21 +7,14 @@ internal static class ModuleFiles
 {
     internal static IReadOnlyList<string> List(BuildSession run, string source)
     {
-        if (!IsGitRoot(run.Root))
+        if (!run.Git.Exists)
             return [.. Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories).Select(file => Path.GetRelativePath(source, file)).Order(StringComparer.Ordinal)];
 
         if (run.ReleaseValidation)
             RequireCommitted(run, source);
 
-        // Git still lists tracked files deleted from the working tree.
-        string[] options = run.ReleaseValidation ? [] : ["--others", "--exclude-standard"];
-        string files = run.Process.Capture("git", ["ls-files", "-z", "--cached", .. options, "--", "."], source);
-        return
-        [
-            .. files.Split('\0', StringSplitOptions.RemoveEmptyEntries)
-                    .Where(file => File.Exists(Path.Combine(source, file)))
-                    .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
-        ];
+        // Git lists a deleted file until the deletion is committed.
+        return [.. run.Git.Files(source, !run.ReleaseValidation).Where(file => File.Exists(Path.Combine(source, file))).Order(StringComparer.Ordinal)];
     }
 
     // Builder owns lib/. A lib/ in the source folder would mix stale binaries with the published ones.
@@ -72,7 +65,7 @@ internal static class ModuleFiles
 
     private static void RequireCommitted(BuildSession run, string source)
     {
-        string[] changed = run.Process.GitChanges(source, ["."]);
+        string[] changed = run.Git.Changes(source, ["."]);
         if (changed.Length > 0)
             throw new InvalidOperationException($"{source}: a release packs only committed module files. Commit or revert changes to {string.Join(", ", changed)}.");
     }

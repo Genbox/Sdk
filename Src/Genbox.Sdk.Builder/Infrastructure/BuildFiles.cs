@@ -34,9 +34,6 @@ internal static class BuildFiles
         return null;
     }
 
-    // A checkout has .git as a directory, or as a file in a worktree or submodule.
-    public static bool IsGitRoot(string directory) => Path.Exists(Path.Combine(directory, ".git"));
-
     // Build.cs paths may use either separator. On Linux a backslash would otherwise be part of a filename.
     public static string FullPath(string path, string directory) => Path.GetFullPath(path.Replace('\\', '/'), directory);
 

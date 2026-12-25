@@ -29,6 +29,7 @@ internal sealed class BuildSession : IDisposable
     public ExecutionPlan Plan { get; }
     public DotNetService DotNet => field ??= new DotNetService(this);
     public ProcessRunner Process => field ??= new ProcessRunner(Summary.ObserveDiagnostic);
+    public GitRepository Git => field ??= new GitRepository(Process, Root);
     public BuildSummary Summary { get; }
     public string Action => Options.Command.Name();
     public string Root { get; }

@@ -15,10 +15,11 @@ internal sealed class RepositoryUpdater(string repository)
                                                                                               .Order(StringComparer.Ordinal)
                                                                                               .Select(name => new FileChange(name[Prefix.Length..], BuildFiles.Resource(name)))
                                                                                               .ToArray();
+    private readonly GitRepository _git = new GitRepository(new ProcessRunner(), repository);
 
     public void Run(bool apply)
     {
-        if (!BuildFiles.IsGitRoot(repository))
+        if (!_git.Exists)
             throw new InvalidOperationException($"{repository} is not the root of a Git checkout. Run update there.");
 
         IReadOnlyList<FileChange> changes = Plan();
@@ -72,7 +73,7 @@ internal sealed class RepositoryUpdater(string repository)
                 throw new InvalidOperationException($"Cannot replace a directory or link at {change.RelativePath}.");
         }
 
-        string[] changed = new ProcessRunner().GitChanges(repository, changes.Select(change => change.RelativePath), true);
+        string[] changed = _git.Changes(repository, changes.Select(change => change.RelativePath), true);
         if (changed.Length > 0)
             throw new InvalidOperationException($"Update would overwrite local changes. Commit, stash or move these files first. No files were updated.\n{string.Join('\n', changed)}");
     }

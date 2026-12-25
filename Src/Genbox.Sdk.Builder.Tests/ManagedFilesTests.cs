@@ -55,7 +55,7 @@ public sealed class ManagedFilesTests
     }
 
     [Fact]
-    public void GitChanges_RenamedAndIgnoredFiles_PreservesPathsAndIncludesIgnoredOnRequest()
+    public void Changes_RenamedAndIgnoredFiles_PreservesPathsAndIncludesIgnoredOnRequest()
     {
         using TestRepository repository = new TestRepository();
         repository.Files.Write(".gitignore", "ignored.txt\n");
@@ -63,9 +63,9 @@ public sealed class ManagedFilesTests
         repository.Commit();
         repository.Git("mv", "Src/old name.cs", "Src/new name.cs");
         repository.Files.Write("ignored.txt");
-        ProcessRunner runner = new ProcessRunner();
-        Assert.Equal(["Src/new name.cs", "Src/old name.cs"], runner.GitChanges(repository.Root, ["."]).Order(StringComparer.Ordinal));
-        Assert.Equal(["ignored.txt"], runner.GitChanges(repository.Root, ["ignored.txt"], true));
+        GitRepository git = new GitRepository(new ProcessRunner(), repository.Root);
+        Assert.Equal(["Src/new name.cs", "Src/old name.cs"], git.Changes(repository.Root, ["."]).Order(StringComparer.Ordinal));
+        Assert.Equal(["ignored.txt"], git.Changes(repository.Root, ["ignored.txt"], true));
     }
 
     [Fact]
