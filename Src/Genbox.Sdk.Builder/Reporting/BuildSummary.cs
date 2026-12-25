@@ -53,17 +53,8 @@ internal sealed class BuildSummary
         StringBuilder report = new StringBuilder();
         report.Append("## Build: ").AppendLine(Markdown.Cell(action));
         report.AppendLine();
-        report.AppendLine(CultureInfo.InvariantCulture, $"**{(exitCode == 0 ? "Succeeded" : "Failed")}** · {Seconds(Stopwatch.GetElapsedTime(_started))} s · Exit code: {exitCode}");
-        report.AppendLine();
-        report.AppendLine("| Stage | Result | Duration (s) |");
-        report.AppendLine("| --- | --- | ---: |");
-
-        foreach (BuildStage stage in plannedStages)
-        {
-            StageResult? result = _stages.GetValueOrDefault(stage);
-            string duration = result == null ? "—" : Seconds(result.Duration);
-            report.AppendLine(CultureInfo.InvariantCulture, $"| {stage} | {Status(result)} | {duration} |");
-        }
+        string status = $"**{(exitCode == 0 ? "Succeeded" : "Failed")}** · {Seconds(Stopwatch.GetElapsedTime(_started))} s · Exit code: {exitCode}";
+        report.AppendLine(Markdown.Table(status, ["Stage", "Result", "Duration (s):"], plannedStages.Select(StageRow)));
 
         if (error != null)
             report.AppendLine().Append("**Error:** ").AppendLine(Markdown.Cell(error));
@@ -81,6 +72,12 @@ internal sealed class BuildSummary
             report.AppendLine().AppendLine(markdown);
 
         return report.ToString().TrimEnd();
+    }
+
+    private string[] StageRow(BuildStage stage)
+    {
+        StageResult? result = _stages.GetValueOrDefault(stage);
+        return [stage.ToString(), Status(result), result == null ? "—" : Seconds(result.Duration)];
     }
 
     private static string Status(StageResult? result) => result switch
