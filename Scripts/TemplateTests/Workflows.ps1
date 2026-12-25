@@ -1,7 +1,7 @@
 # Load the test dependency from the same isolated NuGet cache as the template build.
 function Initialize-WorkflowTests {
     $project = Join-Path $context.Work 'WorkflowTests.csproj'
-    $version = '16.3.0' # YamlDotNet
+    $version = '18.1.2' # YamlDotNet
     @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
@@ -9,7 +9,7 @@ function Initialize-WorkflowTests {
 </Project>
 "@ | Set-Content -LiteralPath $project
     Invoke-DotNet $context.Root @('restore', $project) | Out-Null
-    $dll = Join-Path $context.Work "nuget/yamldotnet/$version/lib/net6.0/YamlDotNet.dll"
+    $dll = Join-Path $context.Work "nuget/yamldotnet/$version/lib/netstandard2.0/YamlDotNet.dll"
     # Loading from bytes leaves the temporary cache removable on Windows.
     [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($dll)) | Out-Null
 }

@@ -12,7 +12,7 @@
 
   <!-- VerifySetup.cs turns off external diff tools and checks the repository's rules for snapshot files. -->
   <ItemGroup Condition="'$(IncludeVerify)' == 'true'">
-    <SdkPackageReference Include="Verify.XunitV3" Version="33.9.0" PrivateAssets="all" />
+    <SdkPackageReference Include="Verify.XunitV3" Version="33.9.4" PrivateAssets="all" />
     <Compile Include="$(MSBuildThisFileDirectory)VerifySetup.cs" Link="Genbox.Sdk/VerifySetup.cs" Visible="false" />
   </ItemGroup>
 

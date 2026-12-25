@@ -64,7 +64,7 @@
 
   <ItemGroup Condition="'$(_GenboxRoleKind)' == 'Library'">
     <SdkPackageReference Include="JetBrains.Annotations" Version="2026.2.0" PrivateAssets="all" Condition="'$(IncludeJetBrainsAnnotations)' == 'true'" />
-    <SdkPackageReference Include="Meziantou.Polyfill" Version="1.0.174" PrivateAssets="all" Condition="'$(IncludePolyfill)' == 'true'" />
+    <SdkPackageReference Include="Meziantou.Polyfill" Version="1.0.177" PrivateAssets="all" Condition="'$(IncludePolyfill)' == 'true'" />
   </ItemGroup>
 
   <!-- A repository's own reference or central version wins. With central package management, which a Directory.Packages.props turns on, only PackageVersion supplies the version. -->
