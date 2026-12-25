@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.Text;
 using Genbox.Sdk.Builder.Configuration;
 using Genbox.Sdk.Builder.Execution;
-using Genbox.Sdk.Builder.Infrastructure;
 using Genbox.Sdk.Builder.Reporting;
 using static Genbox.Sdk.Builder.Infrastructure.BuildFiles;
 
@@ -11,14 +9,7 @@ namespace Genbox.Sdk.Builder.Packaging;
 // Keep modules separate from the NuGet feed even when they share a package ID.
 internal sealed class PowerShellModuleService(BuildSession run)
 {
-    public const string Requirements = "PowerShell 7.5 or later, or 7.4 with PSResourceGet 1.1 or later";
     private const string Script = "PowerShellModule.ps1";
-
-    public static string? CheckPowerShell(IProcessRunner process, string directory, string executable)
-    {
-        string found = process.Capture(executable, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", Encoding.UTF8.GetString(Resource("PowerShellRequirements.ps1"))], directory);
-        return found.Length == 0 ? null : $"pwsh is {found}. PowerShell modules need PSResourceGet 1.1 or later. Use PowerShell 7.5 or later, or run Install-PSResource Microsoft.PowerShell.PSResourceGet.";
-    }
 
     public void Stage(string staging, string work, IReadOnlyList<PackageMetadata> packages)
     {
@@ -64,7 +55,7 @@ internal sealed class PowerShellModuleService(BuildSession run)
     private List<string> Compress(string script, string module, string destination, string version, string? prerelease, string? smokeTest)
     {
         // Only paths and versions go on the command line, which Builder logs.
-        List<string> arguments = ["-NoLogo", "-NoProfile", "-NonInteractive", "-File", script, "-Module", module, "-Version", version, "-Destination", destination];
+        List<string> arguments = ["-Module", module, "-Version", version, "-Destination", destination];
         List<string> checks = ["manifest", "import", "exports"];
         if (prerelease != null)
             arguments.AddRange(["-Prerelease", prerelease]);
@@ -81,7 +72,7 @@ internal sealed class PowerShellModuleService(BuildSession run)
             checks.Add("release metadata");
         }
 
-        run.Process.Run(run.PowerShellPath, arguments, run.Root);
+        run.PowerShell.Run(script, arguments);
         return checks;
     }
 

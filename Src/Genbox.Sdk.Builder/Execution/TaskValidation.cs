@@ -34,11 +34,11 @@ internal sealed class TaskValidation(BuildSession session)
                 Require(BuildCommand.Pack, File.Exists(smokeTest), $"{module.Location}: configured smoke test does not exist: {smokeTest}");
         }
 
-        if (plan.Modules.Count > 0)
-            CheckPowerShell();
+        if (plan.Modules.Count > 0 && session.PowerShell.Check() is {} unsupported)
+            Require(BuildCommand.Pack, false, unsupported);
 
-        if (session.ChecksPushedSources && ReleaseSources.Check(session) is {} error)
-            Require(BuildCommand.Pack, false, error);
+        if (session.ChecksPushedSources && ReleaseSources.Check(session) is {} unpushed)
+            Require(BuildCommand.Pack, false, unpushed);
     }
 
     private void Require(BuildCommand command, bool condition, string message)
@@ -57,18 +57,5 @@ internal sealed class TaskValidation(BuildSession session)
     {
         if (_checkedInputs.Add(path))
             Require(command, File.Exists(path), $"{action.Location}: configured input does not exist: {path}");
-    }
-
-    private void CheckPowerShell()
-    {
-        try
-        {
-            if (PowerShellModuleService.CheckPowerShell(session.Process, session.Root, session.PowerShellPath) is {} error)
-                Require(BuildCommand.Pack, false, error);
-        }
-        catch (InvalidOperationException error)
-        {
-            Require(BuildCommand.Pack, false, error.Message);
-        }
     }
 }

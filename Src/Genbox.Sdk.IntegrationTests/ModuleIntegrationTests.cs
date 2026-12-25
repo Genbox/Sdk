@@ -32,17 +32,7 @@ public sealed class ModuleIntegrationTests : IDisposable
                                     """;
 
     // Probing starts a process, so do it once. Unlike the CI runners, a developer machine might not have PowerShell 7.4 with PSResourceGet 1.1.
-    private static readonly Lazy<bool> PowerShellAvailable = new Lazy<bool>(() =>
-    {
-        try
-        {
-            return PowerShellModuleService.CheckPowerShell(new ProcessRunner(), Path.GetTempPath(), "pwsh") == null;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
-    });
+    private static readonly Lazy<bool> PowerShellAvailable = new Lazy<bool>(() => new PowerShell(new ProcessRunner(), Path.GetTempPath()).Check() == null);
     private readonly TestDirectory _directory = new TestDirectory();
 
     public void Dispose() => _directory.Dispose();
