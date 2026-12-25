@@ -1,7 +1,7 @@
 <Project>
 
   <PropertyGroup>
-    <GenboxSdkVersion>0.1.1</GenboxSdkVersion>
+    <GenboxSdkVersion>0.1.2</GenboxSdkVersion>
     <TargetFramework>net10.0</TargetFramework>
     <VersionPrefix>$(GenboxSdkVersion)</VersionPrefix>
     <Authors>Ian Qvist</Authors>
