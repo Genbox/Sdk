@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <Compile Include="../TestUtilities/TestDirectory.cs" Link="TestDirectory.cs" />
+    <Compile Include="../TestUtilities/GitIsolation.cs" Link="GitIsolation.cs" />
+    <Compile Include="../TestUtilities/TestRepository.cs" Link="TestRepository.cs" />
+    <Compile Include="../TestUtilities/TestSessions.cs" Link="TestSessions.cs" />
   </ItemGroup>
 
   <Import Project="../Genbox.Sdk.Test/Sdk/Sdk.targets" />
