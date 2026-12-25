@@ -21,41 +21,41 @@ internal sealed class TaskValidation(BuildSession session)
 
     private void Validate(ExecutionPlan plan)
     {
-        Inputs(BuildCommand.Build, plan.Solutions);
-        Inputs(BuildCommand.Test, plan.Tests);
-        Inputs(BuildCommand.Benchmark, plan.Benchmarks);
+        Inputs(BuildStage.Build, plan.Solutions);
+        Inputs(BuildStage.Test, plan.Tests);
+        Inputs(BuildStage.Benchmark, plan.Benchmarks);
 
         foreach (ResolvedModule module in plan.Modules)
         {
             foreach (string path in module.Projects.Prepend(module.Path))
-                Input(BuildCommand.Pack, module, path);
+                Input(BuildStage.Pack, module, path);
 
             if (module.SmokeTest is {} smokeTest)
-                Require(BuildCommand.Pack, File.Exists(smokeTest), $"{module.Location}: configured smoke test does not exist: {smokeTest}");
+                Require(BuildStage.Pack, File.Exists(smokeTest), $"{module.Location}: configured smoke test does not exist: {smokeTest}");
         }
 
         if (plan.Modules.Count > 0 && session.PowerShell.Check() is {} unsupported)
-            Require(BuildCommand.Pack, false, unsupported);
+            Require(BuildStage.Pack, false, unsupported);
 
         if (session.ChecksPushedSources && ReleaseSources.Check(session) is {} unpushed)
-            Require(BuildCommand.Pack, false, unpushed);
+            Require(BuildStage.Pack, false, unpushed);
     }
 
-    private void Require(BuildCommand command, bool condition, string message)
+    private void Require(BuildStage stage, bool condition, string message)
     {
         if (!condition)
-            _errors.Add($"  {command}: {message}");
+            _errors.Add($"  {stage}: {message}");
     }
 
-    private void Inputs(BuildCommand command, IEnumerable<ResolvedAction> actions)
+    private void Inputs(BuildStage stage, IEnumerable<ResolvedAction> actions)
     {
         foreach (ResolvedAction action in actions)
-            Input(command, action, action.Path);
+            Input(stage, action, action.Path);
     }
 
-    private void Input(BuildCommand command, ResolvedAction action, string path)
+    private void Input(BuildStage stage, ResolvedAction action, string path)
     {
         if (_checkedInputs.Add(path))
-            Require(command, File.Exists(path), $"{action.Location}: configured input does not exist: {path}");
+            Require(stage, File.Exists(path), $"{action.Location}: configured input does not exist: {path}");
     }
 }
