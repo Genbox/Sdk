@@ -108,7 +108,7 @@ public sealed class PowerShellModuleTests : IDisposable
     {
         PackageMetadata[] packages = [new PackageMetadata("Lib", NuGetVersion.Parse("1.2.3"), "net10.0"), new PackageMetadata("Lib.Generator", NuGetVersion.Parse("0.4.0"), "netstandard2.0")];
 
-        Assert.Equal("1.2.3", ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "Lib", "1.2.3")], packages, ""));
+        Assert.Equal("1.2.3", ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "Lib", "1.2.3")], packages, null));
     }
 
     [Fact]
@@ -118,8 +118,8 @@ public sealed class PowerShellModuleTests : IDisposable
         PackageMetadata[] packages = [new PackageMetadata("lib", NuGetVersion.Parse("1.2.3"), "net10.0")];
 
         Assert.Equal("1.2.3", ModuleVersion.Check("Actions[0]", assemblies, packages, "1.2.3"));
-        Assert.Contains("B.csproj has version 1.2.4, but A.csproj has version 1.2.3", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "A", "1.2.3"), new PublishedProject("B.csproj", "B", "B", "1.2.4")], [], "")).Message, StringComparison.Ordinal);
-        Assert.Contains("the package lib of A.csproj has version 1.2.3", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "Lib", "1.2.4")], packages, "")).Message, StringComparison.Ordinal);
+        Assert.Contains("B.csproj has version 1.2.4, but A.csproj has version 1.2.3", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "A", "1.2.3"), new PublishedProject("B.csproj", "B", "B", "1.2.4")], [], null)).Message, StringComparison.Ordinal);
+        Assert.Contains("the package lib of A.csproj has version 1.2.3", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "Lib", "1.2.4")], packages, null)).Message, StringComparison.Ordinal);
         Assert.Equal("Actions[0]: version 1.2.3 does not match expected 2.0.0.", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", assemblies, [], "2.0.0")).Message);
     }
 

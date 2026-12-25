@@ -21,7 +21,7 @@ internal sealed record ExecutionPlan(
         BuildCommand command = options.Command;
         bool packs = command == BuildCommand.Pack;
         bool buildSolutions = command is BuildCommand.Build or BuildCommand.Pack
-                              || (command == BuildCommand.Test && options.Name.Length == 0 && options.Group == null);
+                              || (command == BuildCommand.Test && options.Name == null && options.Group == null);
 
         // Skip irrelevant wildcards and package declarations before resolving paths.
         bool Uses(BuildStep step) => step switch
@@ -34,7 +34,7 @@ internal sealed record ExecutionPlan(
         };
 
         BuildConfiguration config = BuildConfiguration.Create(directory, actions, options.Group, Uses);
-        bool Matches(ResolvedAction action) => options.Name.Length == 0 || action.Id.Equals(options.Name, StringComparison.OrdinalIgnoreCase);
+        bool Matches(ResolvedAction action) => options.Name == null || action.Id.Equals(options.Name, StringComparison.OrdinalIgnoreCase);
         ResolvedAction<T>[] Select<T>(bool all = false) where T : BuildStep => config.Actions.OfType<ResolvedAction<T>>().Where(action => all || Matches(action)).ToArray();
 
         // A named pack keeps every default prerequisite. A named test runs just that project.
@@ -51,7 +51,7 @@ internal sealed record ExecutionPlan(
         if (packs && producers.Length == 0 && modules.Length == 0)
             throw new InvalidOperationException("No matching packages for pack. Pass the expected packages to a Solution action.");
 
-        if (command == BuildCommand.Test && options.Name.Length > 0 && tests.Length == 0)
+        if (command == BuildCommand.Test && options.Name != null && tests.Length == 0)
             throw new InvalidOperationException($"No test action named '{options.Name}' matches this selection.");
 
         if (!packs && solutions.Length == 0 && tests.Length == 0 && benchmarks.Length == 0)

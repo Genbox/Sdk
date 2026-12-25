@@ -68,8 +68,8 @@ public sealed class CommandLineTests
     [Fact]
     public void Parse_UpdateWithoutApply_DefaultsToPreview()
     {
-        Assert.Equal(CommandMode.Run, CommandLine.Parse(["update"]).Mode);
-        Assert.Equal(CommandMode.Apply, CommandLine.Parse(["UPDATE", "--apply"]).Mode);
+        Assert.False(CommandLine.Parse(["update"]).Apply);
+        Assert.True(CommandLine.Parse(["UPDATE", "--apply"]).Apply);
         Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(["update", "--apply", "--help"]));
     }
 }

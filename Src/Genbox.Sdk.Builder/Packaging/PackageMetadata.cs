@@ -16,7 +16,7 @@ internal sealed partial record PackageMetadata(string Id, NuGetVersion Version, 
 
     public static bool IsValidId(string id) => id.Length <= PackageIdValidator.MaxPackageIdLength && PackageIdValidator.IsValidPackageId(id);
 
-    public static PackageMetadata Read(string package, bool release, string expectedVersion)
+    public static PackageMetadata Read(string package, bool release, string? expectedVersion)
     {
         using PackageArchiveReader archive = new PackageArchiveReader(package);
         string[] files = archive.GetFiles().ToArray();
@@ -36,7 +36,7 @@ internal sealed partial record PackageMetadata(string Id, NuGetVersion Version, 
             }
 
             NuGetVersion version = manifest.GetVersion();
-            if (expectedVersion.Length > 0 && version.OriginalVersion != expectedVersion)
+            if (expectedVersion != null && version.OriginalVersion != expectedVersion)
                 throw new InvalidOperationException($"{package}: version {version} does not match expected {expectedVersion}.");
 
             return new PackageMetadata(id, version, ReadTargets(files, package))

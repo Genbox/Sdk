@@ -36,22 +36,32 @@ public static class BuilderHost
             return Failure(exception, new BuildSummary(), "builder", []);
         }
 
-        if (options.Mode == CommandMode.Run && options.Command is not (BuildCommand.List or BuildCommand.Update))
-            return Execute(directory, actions, options);
+        if (options.Help)
+        {
+            Console.WriteLine(CommandLine.HelpText);
+            return 0;
+        }
 
+        return options.Command switch
+        {
+            BuildCommand.List => Print(() => List(directory, actions, options.Group)),
+            BuildCommand.Update => Print(() => new RepositoryUpdater(directory).Run(options.Apply)),
+            _ => Execute(directory, actions, options)
+        };
+    }
+
+    private static void List(string directory, IReadOnlyList<BuildStep> actions, string? group)
+    {
+        foreach (string line in ActionReport.Describe(BuildConfiguration.List(directory, actions, group)))
+            Console.WriteLine(line);
+    }
+
+    // These commands have no stages, so a failure prints only the error.
+    private static int Print(Action command)
+    {
         try
         {
-            if (options.Mode == CommandMode.Help)
-                Console.WriteLine(CommandLine.Help);
-            else if (options.Command == BuildCommand.Update)
-                new RepositoryUpdater(directory).Run(options.Mode == CommandMode.Apply);
-            else
-            {
-                BuildConfiguration configuration = BuildConfiguration.List(directory, actions, options.Group);
-                foreach (string line in ActionReport.Describe(configuration))
-                    Console.WriteLine(line);
-            }
-
+            command();
             return 0;
         }
         catch (Exception exception)

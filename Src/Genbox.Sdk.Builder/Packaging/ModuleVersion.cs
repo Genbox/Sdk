@@ -7,7 +7,7 @@ internal static class ModuleVersion
 {
     // The version is that of the assemblies, without build metadata. The projects, the NuGet packages of the run that they produce, and
     // --expected-version must agree. Other packages of the run, such as an analyzer with its own PackageVersion, can have another version.
-    internal static string Check(string location, IReadOnlyList<PublishedProject> assemblies, IReadOnlyList<PackageMetadata> packages, string expectedVersion)
+    internal static string Check(string location, IReadOnlyList<PublishedProject> assemblies, IReadOnlyList<PackageMetadata> packages, string? expectedVersion)
     {
         (string firstProject, _, _, string version) = assemblies[0];
 
@@ -25,7 +25,7 @@ internal static class ModuleVersion
                 throw new InvalidOperationException($"{location}: the module has version {version}, but the package {package.Id} of {project} has version {package.Version}.");
         }
 
-        if (expectedVersion.Length > 0 && !string.Equals(version, expectedVersion, StringComparison.Ordinal))
+        if (expectedVersion != null && !string.Equals(version, expectedVersion, StringComparison.Ordinal))
             throw new InvalidOperationException($"{location}: version {version} does not match expected {expectedVersion}.");
 
         return version;

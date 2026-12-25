@@ -233,7 +233,7 @@ public sealed class PackageTests : IDisposable
         using BuildSession session = PackSession(policy);
         Collect(session);
         string file = Assert.Single(Directory.GetFiles(session.Packages, "*.nupkg"));
-        Assert.Equal("Genbox.ToDo.Tools-2_0", PackageMetadata.Read(file, true, "").Id);
+        Assert.Equal("Genbox.ToDo.Tools-2_0", PackageMetadata.Read(file, true, null).Id);
     }
 
     [Fact]

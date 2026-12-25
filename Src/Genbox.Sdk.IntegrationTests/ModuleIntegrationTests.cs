@@ -343,7 +343,7 @@ public sealed class ModuleIntegrationTests : IDisposable
         ZipFile.ExtractToDirectory(package, expanded);
         Assert.False(File.Exists(Path.Combine(expanded, "import-cache.txt")));
         Assert.False(File.Exists(Path.Combine(session.PowerShellModules, "modules", "Test.Module", "import-cache.txt")));
-        Assert.Equal("1.2.3-pre01", PackageMetadata.Read(package, false, "").Version.OriginalVersion);
+        Assert.Equal("1.2.3-pre01", PackageMetadata.Read(package, false, null).Version.OriginalVersion);
         Assert.Contains("Prerelease = 'pre01'", File.ReadAllText(Path.Combine(expanded, "Test.Module.psd1")), StringComparison.Ordinal);
         string greeting = session.Process.Capture("pwsh", ["-NoProfile", "-NonInteractive", "-Command", "Import-Module ./Test.Module.psd1; Get-Greeting Ada"], expanded);
         Assert.Equal("Hello, Ada", greeting.Trim());
