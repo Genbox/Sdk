@@ -37,7 +37,7 @@ Builder compares all files byte for byte with the release and installs exact cop
 
 Review the diff, especially rules for line endings and binary files. Commit it with the refreshed lock files in one pull request. Roll back by reverting that pull request.
 
-Declare each `.slnx` as a `Solution` action. Pass the expected NuGet packages after the path, for example `new Solution("MyLibrary.slnx", Package.Library("Genbox.MyLibrary"))`. Use `new Solution("Samples.slnx")` to build a solution without packing it. Choose `Package.PrivateLibrary` for libraries that require symbols and XML documentation without Source Link validation. Declare source generators with `Package.SourceGenerator` and .NET tools with `Package.Tool`. Move permanent MSBuild properties to `Directory.Build.props` or `Src/Directory.Build.props`. Update any workflow that selected a custom test name to pass the test project filename without the extension. Include each project that `build` must compile in a configured solution. For a benchmark with a custom `Name`, specify a single project. Remove `Name` to keep a wildcard. Run `dotnet Build.cs -- list` to check the actions. See [Builder configuration](Builder.md#configuration).
+Declare each `.slnx` as a `Solution` action. Pass the expected NuGet packages after the path, for example `new Solution("MyLibrary.slnx", Package.Library("Genbox.MyLibrary"))`. Use `new Solution("Samples.slnx")` to build a solution without packing it. Choose `Package.PrivateLibrary` for libraries that require symbols and XML documentation without Source Link validation. Declare source generators with `Package.SourceGenerator` and .NET tools with `Package.Tool`. Include each project that `build` must compile in a configured solution. Run `dotnet Build.cs -- list` to check the actions. See [Builder configuration](Builder.md#configuration).
 
 `update` leaves `Build.cs`, the project files, `Src/Directory.Build.*`, `nuget.config`, and the workflows alone. Those belong to the repository.
 
@@ -45,22 +45,13 @@ Declare each `.slnx` as a `Solution` action. Pass the expected NuGet packages af
 
 Keep custom rules, including Git LFS patterns, in an `.editorconfig`, `.gitignore`, or `.gitattributes` under `Src/` or the folder that owns the files. `update` replaces only the root files.
 
-Each role SDK loads the shared analyzer settings at `global_level = 50` and its own at level `60`. A repository can keep its own `.globalconfig` at level `100`. The shared `.editorconfig` holds formatting and code style for every role. Severities in an `.editorconfig` win over the SDK's analyzer settings, so move role-specific severities from an existing `.editorconfig` into a `.globalconfig`.
+Each role SDK loads the shared analyzer settings at `global_level = 50` and its own at level `60`. A repository can keep its own `.globalconfig` at level `100`. The shared `.editorconfig` holds formatting and code style for every role. Severities in an `.editorconfig` win over the SDK's analyzer settings, so keep role-specific severities in a `.globalconfig`.
 
 ## CI environments
 
 Shared validation runs on `ubuntu-latest` and reads no repository variables. A repository that needs other systems sets `runners` in its own `ci.yml`, for example `runners: '["ubuntu-latest","windows-latest"]'`. The [shared workflows](https://github.com/Genbox/.github/blob/main/.github/workflows/README.md#build-and-test) document every input.
 
-`update` leaves an existing repository's workflows alone. To move them to the current shared release:
-
-- Pin shared workflows and actions to the full commit SHA of the release, with the version as a comment.
-- Remove the caller matrix, its concurrency block for validation, and every input other than `runners`, `pack` and `coverage`. Keep concurrency groups for publishing and other jobs.
-- Set `pack: false` in a repository that declares no packages and `coverage: false` in one without tests. Packing on a version tag enables the release checks.
-- Delete `codeql.yml` and the repository variables `CI_RUNNERS`, `CI_DOTNET_VERSIONS`, `CI_LFS`, `CI_BINLOG` and `ENABLE_CODEQL`.
-- Reduce the NuGet publish job to the `publish-nuget` action step on `ubuntu-latest`. Keep it in its original workflow with `environment: nuget` and `id-token: write`.
-- Replace the shared `setup-dotnet` action in custom jobs with `actions/setup-dotnet` and `global-json-file: global.json`.
-
-Upgrade Builder and the shared validation workflow together. Custom jobs should pass `--coverage` to `test` or `pack` and remove the separate report command.
+`update` leaves an existing repository's workflows alone. Upgrade Builder and the shared validation workflow together.
 
 Before releasing the SDK, run `./Scripts/Test-Templates.ps1 -ValidateWorkflowPins` in the SDK checkout. The check reads the published workflow and action files at the exact SHAs in the SDK and generated starters. Ordinary template tests validate the generated structure without fetching those files.
 
@@ -78,34 +69,6 @@ Before renormalizing, check a file in each affected directory with `git check-at
 
 Shared validation downloads the files. In custom jobs, set `lfs: true` on checkout steps that need the files.
 
-## Existing repositories
-
-Before changing the build, save the current test results and Release packages for the [migration checklist](#migration-checklist).
-
-1. Copy `nuget.config` from a generated starter, so every package comes from nuget.org. Copy the starter’s entire `global.json` to select the SDKs and Microsoft Testing Platform. Migrate tests to xUnit v3, remove VSTest dependencies and let the Test role supply the runner. Change each project's `Sdk` attribute to its role and remove the copied imports the SDK replaces. Keep explicit project references and package metadata. Console, Web, Test, Example and Benchmark can omit a single `net10.0` target. Keep other framework declarations.
-2. Rename project files and folders to the short name, or keep `Genbox.` names: the SDK does not add the prefix twice. Remove `AssemblyName`, `RootNamespace`, and `PackageId` settings that only added the prefix.
-3. Copy `Build.cs` from the same starter, add one `Solution` action per `.slnx` file and add test, benchmark and module actions as needed. Pass the expected packages after the path of each solution that produces NuGet packages.
-4. Copy custom rules from the root `.editorconfig`, `.gitignore`, and `.gitattributes` into the corresponding files in each affected directory. Follow the [Git LFS checks](#git-lfs) for any LFS files. Leave the originals clean in Git. Run `dotnet Build.cs -- update` to preview, then `dotnet Build.cs -- update --apply` to replace the root files. Review the rules before running `git add --renormalize .` and inspect the staged changes with `git diff --cached --stat`.
-5. Keep repository package versions on the `PackageReference` items, or in a root `Directory.Packages.props` that turns on central package management. Remove redundant entries for packages the SDK manages and settings that duplicate SDK defaults.
-6. For shared CI, call the workflows and actions in Genbox/.github from the repository's own workflows, as a generated starter does. See [the shared workflows](https://github.com/Genbox/.github/blob/main/.github/workflows/README.md). Keep the repository's triggers, permissions, and the file name of its trusted publishing workflow.
-7. Restore, and commit the lock files.
-8. For a library that is at version 1 or later, [create the public API baselines](Project-Configuration.md#public-api-and-package-compatibility), then review them.
-
-Retire the copied Template imports after moving any custom rules. The .NET SDK continues to import `Src/Directory.Build.*` automatically. Merge the role and analyzer props into `Src/Directory.Build.props`, conditioning the relevant groups on `SdkRole`.
-
-### Migration checklist
-
-Before merging, compare the migrated repository with the previous build. Skip checks for project types the repository does not contain.
-
-- [ ] The solution builds in Debug and Release. Run `dotnet Build.cs -- build --configuration Debug` and `dotnet Build.cs -- build --configuration Release`.
-- [ ] All existing tests run and pass under xUnit v3 with Microsoft Testing Platform. Run `dotnet Build.cs -- test` in both configurations and run any [opt-in test groups](Builder.md#opt-in-test-groups) separately. Compare discovered and skipped tests with the saved results.
-- [ ] Assembly names, root namespaces and target frameworks match the intended values. Review any naming changes, especially the `Genbox.` prefix in Debug.
-- [ ] `dotnet Build.cs -- pack --configuration Release` produces the expected NuGet packages. Compare package IDs, contents, dependencies, metadata, symbols and public API baselines with the previous build or last published release.
-- [ ] Benchmark and example projects compile, including any projects outside the solution.
-- [ ] Repository-specific build settings, analyzer rules and workflow triggers still apply. For [Git LFS](#git-lfs), the tracked paths match the pre-migration list, including files outside `Src/`.
-- [ ] CI restores locked dependencies from a clean checkout and passes without local package paths or local SDK versions.
-- [ ] `dotnet Build.cs -- update` reports `Everything is current.`
-
 ## Package feed
 
 The project SDKs, Builder, and the templates are public packages on NuGet.org. The release workflow publishes them with trusted publishing. Restoring them needs no sign-in, no token, and no repository secret.
@@ -117,8 +80,6 @@ The `nuget.config` of a starter has only the nuget.org source. Its package sourc
 ### What a public repository shows
 
 The repository's workflows, `Build.cs`, and `.editorconfig` are public. The shared workflows upload no binary build logs. Signed-in GitHub users can [download the other artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts), including test reports, coverage and packages built by the repository.
-
-Moving to the shared workflows does not delete old caches or artifacts. Remove any existing NuGet caches and binary log artifacts before making a repository public.
 
 ### A build that is not released
 
@@ -148,4 +109,4 @@ To pack a local feed without the tests, run `dotnet pack Genbox.Sdk.slnx -c Rele
 
 ## GitHub defaults
 
-[Genbox/.github](https://github.com/Genbox/.github) provides sponsorship links, contribution and security policies, and issue and PR templates. GitHub uses these when a repository has no file of its own. Existing repositories can remove copied `FUNDING.yml` and issue templates to inherit the defaults. Keep deliberate local overrides, the repository's `LICENSE` and `CODEOWNERS`, and its triggers and release authentication. [GitHub community health files](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)
+[Genbox/.github](https://github.com/Genbox/.github) provides sponsorship links, contribution and security policies, and issue and PR templates. GitHub uses these when a repository has no file of its own. A repository keeps its deliberate local overrides, its `LICENSE` and `CODEOWNERS`, and its triggers and release authentication. [GitHub community health files](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)

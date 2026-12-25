@@ -25,7 +25,7 @@ dotnet Build.cs -- test
 | Creating, testing and packaging Roslyn generators | [C# source generators](Docs/Project-Configuration.md#c-source-generators) |
 | Roles, names, switches, analyzers, tests, and package settings | [Project configuration](Docs/Project-Configuration.md) |
 | The Builder actions, `Build.cs`, and reports | [Builder](Docs/Builder.md) |
-| The package feed, SDK updates, and existing repositories | [Adopt and update Genbox.Sdk](Docs/Repository-Updates.md) |
+| The package feed and SDK updates | [Adopt and update Genbox.Sdk](Docs/Repository-Updates.md) |
 | CI and NuGet releases on GitHub | [The shared workflows](https://github.com/Genbox/.github/blob/main/.github/workflows/README.md) |
 
 ## Work on Genbox.Sdk

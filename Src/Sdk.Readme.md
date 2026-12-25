@@ -36,4 +36,4 @@ Name the project file without a company prefix, such as `MyTool.csproj`. The SDK
 
 ## Related tools
 
-The SDKs work with plain `dotnet` commands. [Genbox.Sdk.Builder](https://github.com/Genbox/Sdk/blob/main/Docs/Builder.md) adds a build pipeline and the `update` command, and [Genbox.Sdk.Templates](https://github.com/Genbox/Sdk/blob/main/Src/Genbox.Sdk.Templates/README.md) creates repositories that use both. See [repository setup and updates](https://github.com/Genbox/Sdk/blob/main/Docs/Repository-Updates.md) for adopting the SDKs in an existing repository.
+The SDKs work with plain `dotnet` commands. [Genbox.Sdk.Builder](https://github.com/Genbox/Sdk/blob/main/Docs/Builder.md) adds a build pipeline and the `update` command, and [Genbox.Sdk.Templates](https://github.com/Genbox/Sdk/blob/main/Src/Genbox.Sdk.Templates/README.md) creates repositories that use both. See [repository setup and updates](https://github.com/Genbox/Sdk/blob/main/Docs/Repository-Updates.md).

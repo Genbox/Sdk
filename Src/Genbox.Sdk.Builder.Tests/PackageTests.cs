@@ -184,7 +184,7 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void RejectsLegacySymbolsWithMigrationAdvice()
+    public void RejectsLegacySymbolsWithSnupkgAdvice()
     {
         AddPackage("Lib");
         using BuildSession session = PackSession();
