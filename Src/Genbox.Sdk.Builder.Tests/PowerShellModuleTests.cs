@@ -45,6 +45,27 @@ public sealed class PowerShellModuleTests : IDisposable
         Assert.Equal($"{package}: expected the package ID 'Test.Module', got 'Other.Module'.", Failure());
     }
 
+    // A repository can pack an analyzer with its own PackageVersion in the same run as the module.
+    [Fact]
+    public void Check_PackageOfOtherProject_AllowsAnotherVersion()
+    {
+        PackageMetadata[] packages = [new PackageMetadata("Lib", NuGetVersion.Parse("1.2.3"), "net10.0"), new PackageMetadata("Lib.Generator", NuGetVersion.Parse("0.4.0"), "netstandard2.0")];
+
+        Assert.Equal("1.2.3", ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "Lib", "1.2.3")], packages, null));
+    }
+
+    [Fact]
+    public void Check_ProjectPackageOrExpectedVersionDiffers_Throws()
+    {
+        PublishedProject[] assemblies = [new PublishedProject("A.csproj", "A", "Lib", "1.2.3"), new PublishedProject("B.csproj", "B", "B", "1.2.3")];
+        PackageMetadata[] packages = [new PackageMetadata("lib", NuGetVersion.Parse("1.2.3"), "net10.0")];
+
+        Assert.Equal("1.2.3", ModuleVersion.Check("Actions[0]", assemblies, packages, "1.2.3"));
+        Assert.Contains("B.csproj has version 1.2.4, but A.csproj has version 1.2.3", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "A", "1.2.3"), new PublishedProject("B.csproj", "B", "B", "1.2.4")], [], null)).Message, StringComparison.Ordinal);
+        Assert.Contains("the package lib of A.csproj has version 1.2.3", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "Lib", "1.2.4")], packages, null)).Message, StringComparison.Ordinal);
+        Assert.Equal("Actions[0]: version 1.2.3 does not match expected 2.0.0.", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", assemblies, [], "2.0.0")).Message);
+    }
+
     [Fact]
     public void Copy_WithSubfoldersAndLib_KeepsSubfoldersAndRejectsLib()
     {
@@ -59,6 +80,18 @@ public sealed class PowerShellModuleTests : IDisposable
         Assert.Equal("help", File.ReadAllText(Path.Combine(target, "en-US", "about_Test.Module.help.txt")));
         Assert.Equal(3, Directory.GetFiles(target, "*", SearchOption.AllDirectories).Length);
         Assert.Contains("remove the lib folder", Assert.Throws<InvalidOperationException>(() => ModuleFiles.Copy("Actions[0]", source, ["Lib/Stale.dll"], Path.Combine(_directory.Root, "other"))).Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("2.0")]
+    [InlineData("longer")]
+    public void MergeLibraries_DifferentFilesAtSamePath_Throws(string content)
+    {
+        string first = Path.GetDirectoryName(_directory.Write("publish/0/Shared.dll", "1.0"))!;
+        string second = Path.GetDirectoryName(_directory.Write("publish/1/shared.DLL", content))!;
+
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => ModuleFiles.MergeLibraries([new PublishedProject("A.csproj", first, "A", "1.0.0"), new PublishedProject("B.csproj", second, "B", "1.0.0")], Path.Combine(_directory.Root, "lib")));
+        Assert.Contains("differs between A.csproj and B.csproj", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -88,39 +121,6 @@ public sealed class PowerShellModuleTests : IDisposable
         string[] files = Directory.GetFiles(lib, "*", SearchOption.AllDirectories).Select(file => Path.GetRelativePath(lib, file).Replace('\\', '/')).Order(StringComparer.Ordinal).ToArray();
         Assert.Equal(["A.dll", "Data/mappings.xml", "Shared.dll", "de/A.resources.dll", "en-US/A.dll-Help.xml", "runtimes/win-x64/native/native.dll"], files);
         Assert.Equal(6, count);
-    }
-
-    [Theory]
-    [InlineData("2.0")]
-    [InlineData("longer")]
-    public void MergeLibraries_DifferentFilesAtSamePath_Throws(string content)
-    {
-        string first = Path.GetDirectoryName(_directory.Write("publish/0/Shared.dll", "1.0"))!;
-        string second = Path.GetDirectoryName(_directory.Write("publish/1/shared.DLL", content))!;
-
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => ModuleFiles.MergeLibraries([new PublishedProject("A.csproj", first, "A", "1.0.0"), new PublishedProject("B.csproj", second, "B", "1.0.0")], Path.Combine(_directory.Root, "lib")));
-        Assert.Contains("differs between A.csproj and B.csproj", error.Message, StringComparison.Ordinal);
-    }
-
-    // A repository can pack an analyzer with its own PackageVersion in the same run as the module.
-    [Fact]
-    public void Check_PackageOfOtherProject_AllowsAnotherVersion()
-    {
-        PackageMetadata[] packages = [new PackageMetadata("Lib", NuGetVersion.Parse("1.2.3"), "net10.0"), new PackageMetadata("Lib.Generator", NuGetVersion.Parse("0.4.0"), "netstandard2.0")];
-
-        Assert.Equal("1.2.3", ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "Lib", "1.2.3")], packages, null));
-    }
-
-    [Fact]
-    public void Check_ProjectPackageOrExpectedVersionDiffers_Throws()
-    {
-        PublishedProject[] assemblies = [new PublishedProject("A.csproj", "A", "Lib", "1.2.3"), new PublishedProject("B.csproj", "B", "B", "1.2.3")];
-        PackageMetadata[] packages = [new PackageMetadata("lib", NuGetVersion.Parse("1.2.3"), "net10.0")];
-
-        Assert.Equal("1.2.3", ModuleVersion.Check("Actions[0]", assemblies, packages, "1.2.3"));
-        Assert.Contains("B.csproj has version 1.2.4, but A.csproj has version 1.2.3", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "A", "1.2.3"), new PublishedProject("B.csproj", "B", "B", "1.2.4")], [], null)).Message, StringComparison.Ordinal);
-        Assert.Contains("the package lib of A.csproj has version 1.2.3", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", [new PublishedProject("A.csproj", "A", "Lib", "1.2.4")], packages, null)).Message, StringComparison.Ordinal);
-        Assert.Equal("Actions[0]: version 1.2.3 does not match expected 2.0.0.", Assert.Throws<InvalidOperationException>(() => ModuleVersion.Check("Actions[0]", assemblies, [], "2.0.0")).Message);
     }
 
     [Fact]

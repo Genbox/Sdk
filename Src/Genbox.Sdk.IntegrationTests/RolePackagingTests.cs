@@ -4,15 +4,6 @@ namespace Genbox.Sdk.Roles.Tests;
 
 public sealed class RolePackagingTests
 {
-    [Fact]
-    public void Pack_WithoutRepositoryReadme_LeavesReadmeOut()
-    {
-        using SdkRepository repository = new SdkRepository();
-        string library = repository.AddProject("Sample", "Library");
-        using ZipArchive package = Pack(repository, library);
-        Assert.DoesNotContain(package.Entries, entry => entry.Name == "README.md");
-    }
-
     [Theory]
     [InlineData("", "README.md", "# Repository")]
     [InlineData("<PackageReadmeSource>Guide.md</PackageReadmeSource>", "Guide.md", "# Project")]
@@ -27,6 +18,15 @@ public sealed class RolePackagingTests
         using ZipArchive package = Pack(repository, library);
         using StreamReader reader = new StreamReader(Assert.Single(package.Entries, entry => entry.FullName == destination).Open());
         Assert.Equal(expected, reader.ReadToEnd());
+    }
+
+    [Fact]
+    public void Pack_WithoutRepositoryReadme_LeavesReadmeOut()
+    {
+        using SdkRepository repository = new SdkRepository();
+        string library = repository.AddProject("Sample", "Library");
+        using ZipArchive package = Pack(repository, library);
+        Assert.DoesNotContain(package.Entries, entry => entry.Name == "README.md");
     }
 
     private static Evaluation RunPack(SdkRepository repository, string project) => repository.Evaluate(project, [], null, "-restore", "-t:Pack", "-p:IncludeAnalyzers=false", "-p:IncludeMinVer=false", "-p:NuGetAudit=false", "-p:PackageOutputPath=" + repository.Root);

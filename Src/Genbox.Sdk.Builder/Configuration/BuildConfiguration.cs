@@ -10,8 +10,7 @@ internal sealed class BuildConfiguration
     public required string Directory { get; init; }
     public required IReadOnlyList<ResolvedAction> Actions { get; init; }
 
-    public static BuildConfiguration List(string directory, IReadOnlyList<BuildStep> steps, string? group = null) =>
-        Create(directory, steps, group, step => group == null || (step is Test test && string.Equals(test.Group, group, StringComparison.OrdinalIgnoreCase)));
+    public static BuildConfiguration List(string directory, IReadOnlyList<BuildStep> steps, string? group = null) => Create(directory, steps, group, step => group == null || (step is Test test && string.Equals(test.Group, group, StringComparison.OrdinalIgnoreCase)));
 
     public static BuildConfiguration Create(string directory, IReadOnlyList<BuildStep> steps, string? group, Func<BuildStep, bool> include)
     {

@@ -47,6 +47,14 @@ public sealed class ConfigurationTests
         { [new PowerShellModule("M.psd1") { Projects = ["b", " "] }], "Actions[0].Projects[1]" }
     };
 
+    [Theory]
+    [MemberData(nameof(InvalidPackages))]
+    public void IndexPackages_InvalidPackages_Throws(Package[] packages)
+    {
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(TestSessions.PackageSettings(packages)).IndexPackages());
+        Assert.StartsWith("Build.cs: Actions[0].Packages[", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void List_BenchmarkWildcard_KeepsFileIdsInPathOrder()
     {
@@ -63,26 +71,6 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
-    public void List_ValidSettings_CreatesActionsAndPackages()
-    {
-        BuildConfiguration config = Create(
-            new Solution("App.slnx", Package.PrivateLibrary("Lib")),
-            new Test(@"Src\App.Tests\App.Tests.csproj"),
-            new Benchmark("App.Benchmarks") { Name = "fast", Filter = ["*Fast*"] });
-
-        Assert.Equal(["build", "test", "benchmark"], config.Actions.Select(action => action.Kind));
-        Assert.Equal(Path.Combine(config.Directory, "App.slnx"), config.Actions[0].Path);
-        Dictionary<string, PackageDeclaration> packages = config.IndexPackages();
-        Assert.Equal("Lib", Assert.Single(packages).Key);
-        Assert.Same(config.Actions[0], packages["LIB"].Solution);
-        Assert.Equal(Path.Combine(config.Directory, "Src", "App.Tests", "App.Tests.csproj"), config.Actions[1].Path);
-        Assert.Equal(Path.Combine(config.Directory, "Src", "App.Benchmarks", "App.Benchmarks.csproj"), config.Actions[2].Path);
-        Assert.Equal("App.Tests", config.Actions[1].Id);
-        Assert.Equal("fast", config.Actions[2].Id);
-        Assert.Equal(["*Fast*"], Assert.IsType<ResolvedAction<Benchmark>>(config.Actions[2]).Step.Filter);
-    }
-
-    [Fact]
     public void List_ErrorAfterWildcardExpansion_ReportsDeclaredIndex()
     {
         using TestDirectory directory = new TestDirectory();
@@ -91,6 +79,22 @@ public sealed class ConfigurationTests
 
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(directory, new Test("*.Tests"), new Test("other") { Group = "bad group" }));
         Assert.Contains("Actions[1].Group", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidActions))]
+    public void List_InvalidActions_Throws(BuildStep[] settings, string expected)
+    {
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(settings));
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidFields))]
+    public void List_InvalidField_ReportsItsLocation(BuildStep[] settings, string location)
+    {
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(settings));
+        Assert.StartsWith($"Build.cs: {location}:", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -113,30 +117,6 @@ public sealed class ConfigurationTests
         ], module.Projects);
     }
 
-    [Theory]
-    [MemberData(nameof(InvalidActions))]
-    public void List_InvalidActions_Throws(BuildStep[] settings, string expected)
-    {
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(settings));
-        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [MemberData(nameof(InvalidPackages))]
-    public void IndexPackages_InvalidPackages_Throws(Package[] packages)
-    {
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(TestSessions.PackageSettings(packages)).IndexPackages());
-        Assert.StartsWith("Build.cs: Actions[0].Packages[", error.Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [MemberData(nameof(InvalidFields))]
-    public void List_InvalidField_ReportsItsLocation(BuildStep[] settings, string location)
-    {
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Create(settings));
-        Assert.StartsWith($"Build.cs: {location}:", error.Message, StringComparison.Ordinal);
-    }
-
     [Fact]
     public void List_TestWildcard_UsesPlatformCasingAndMatchesOnlyConventionalProjects()
     {
@@ -147,6 +127,26 @@ public sealed class ConfigurationTests
         directory.Write("Src/Alt.Tests/Misnamed.csproj");
 
         Assert.Equal(OperatingSystem.IsWindows() ? 2 : 1, Create(directory, new Test("*.Tests")).Actions.Count);
+    }
+
+    [Fact]
+    public void List_ValidSettings_CreatesActionsAndPackages()
+    {
+        BuildConfiguration config = Create(
+            new Solution("App.slnx", Package.PrivateLibrary("Lib")),
+            new Test(@"Src\App.Tests\App.Tests.csproj"),
+            new Benchmark("App.Benchmarks") { Name = "fast", Filter = ["*Fast*"] });
+
+        Assert.Equal(["build", "test", "benchmark"], config.Actions.Select(action => action.Kind));
+        Assert.Equal(Path.Combine(config.Directory, "App.slnx"), config.Actions[0].Path);
+        Dictionary<string, PackageDeclaration> packages = config.IndexPackages();
+        Assert.Equal("Lib", Assert.Single(packages).Key);
+        Assert.Same(config.Actions[0], packages["LIB"].Solution);
+        Assert.Equal(Path.Combine(config.Directory, "Src", "App.Tests", "App.Tests.csproj"), config.Actions[1].Path);
+        Assert.Equal(Path.Combine(config.Directory, "Src", "App.Benchmarks", "App.Benchmarks.csproj"), config.Actions[2].Path);
+        Assert.Equal("App.Tests", config.Actions[1].Id);
+        Assert.Equal("fast", config.Actions[2].Id);
+        Assert.Equal(["*Fast*"], Assert.IsType<ResolvedAction<Benchmark>>(config.Actions[2]).Step.Filter);
     }
 
     private static BuildConfiguration Create(params BuildStep[] settings) => BuildConfiguration.List(ConfigurationRoot, settings);

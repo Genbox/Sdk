@@ -4,46 +4,6 @@ public sealed class RepositoryConfigurationTests
 {
     private const string CoverageExclusion = "System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute";
 
-    [Fact]
-    public void CustomAfterDirectoryBuildProps_FromCommandLine_PreservesSdkDefaults()
-    {
-        using SdkRepository repository = new SdkRepository();
-        string custom = repository.AddFile("Custom.props", "<Project><PropertyGroup><AssemblyNamePrefix>Example.</AssemblyNamePrefix></PropertyGroup></Project>");
-        string project = repository.AddProject("My-Tool", "Console");
-        Evaluation result = repository.Evaluate(project, ["AssemblyNamePrefix", "AssemblyName", "RootNamespace", "TreatWarningsAsErrors", "CheckForOverflowUnderflow"], null,
-            "-p:CustomAfterDirectoryBuildProps=" + custom, "-p:ContinuousIntegrationBuild=true", "-p:Configuration=Debug");
-
-        Assert.Equal("Example.", result["AssemblyNamePrefix"]);
-        Assert.Equal("Example.My-Tool", result["AssemblyName"]);
-        Assert.Equal("Example.My_Tool", result["RootNamespace"]);
-        Assert.Equal("true", result["TreatWarningsAsErrors"]);
-        Assert.Equal("true", result["CheckForOverflowUnderflow"]);
-    }
-
-    [Fact]
-    public void CoverageExclusion_AlreadyDeclared_IsNotDuplicated()
-    {
-        using SdkRepository repository = new SdkRepository();
-        repository.AddFile("Src/Directory.Build.props", $"""<Project><ItemGroup><AssemblyAttribute Include="{CoverageExclusion}" /></ItemGroup></Project>""");
-        string project = repository.AddProject("Sample", "Test");
-        Evaluation result = repository.Evaluate(project, [], ["AssemblyAttribute"]);
-
-        Assert.Single(result.Identities("AssemblyAttribute"), name => name == CoverageExclusion);
-    }
-
-    [Fact]
-    public void TargetFramework_SetExplicitly_PreventsDefaultFramework()
-    {
-        using SdkRepository repository = new SdkRepository();
-        string single = repository.AddProject("Single", "Console", "<PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>");
-        Assert.Equal("net9.0", repository.Evaluate(single, ["TargetFramework"])["TargetFramework"]);
-
-        string multi = repository.AddProject("Multi", "Console", "<PropertyGroup><TargetFrameworks>net9.0;net10.0</TargetFrameworks></PropertyGroup>");
-        Evaluation frameworks = repository.Evaluate(multi, ["TargetFramework", "TargetFrameworks"]);
-        Assert.Empty(frameworks["TargetFramework"]);
-        Assert.Equal("net9.0;net10.0", frameworks["TargetFrameworks"]);
-    }
-
     [Theory]
     [InlineData("Src/Directory.Build.props")]
     [InlineData(null)]
@@ -59,6 +19,49 @@ public sealed class RepositoryConfigurationTests
 
         Assert.Equal("Sample", result["AssemblyName"]);
         Assert.Equal("Sample", result["RootNamespace"]);
+    }
+
+    [Fact]
+    public void CentralPackageFile_InRepositoryRoot_OptsInAndSuppliesVersions()
+    {
+        using SdkRepository repository = new SdkRepository();
+        repository.AddFile("Directory.Packages.props", """<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include="MinVer" Version="1.2.3" /></ItemGroup></Project>""");
+        Evaluation result = repository.Evaluate(repository.AddProject("Sample", "Library"), ["CentralPackageVersionsFileImported", "ManagePackageVersionsCentrally"], ["PackageVersion", "PackageReference"]);
+
+        Assert.Equal("true", result["CentralPackageVersionsFileImported"]);
+        Assert.Equal("true", result["ManagePackageVersionsCentrally"]);
+        Assert.Equal("1.2.3", Assert.Single(result.Items["PackageVersion"], item => item["Identity"] == "MinVer")["Version"]);
+        Assert.Contains(result.Items["PackageVersion"], item => item["Identity"] == "Meziantou.Analyzer");
+        IReadOnlyDictionary<string, string> reference = Assert.Single(result.Items["PackageReference"], item => item["Identity"] == "MinVer");
+        Assert.True(string.IsNullOrEmpty(reference.GetValueOrDefault("Version")));
+        Assert.Equal("all", reference["PrivateAssets"]);
+    }
+
+    [Fact]
+    public void CoverageExclusion_AlreadyDeclared_IsNotDuplicated()
+    {
+        using SdkRepository repository = new SdkRepository();
+        repository.AddFile("Src/Directory.Build.props", $"""<Project><ItemGroup><AssemblyAttribute Include="{CoverageExclusion}" /></ItemGroup></Project>""");
+        string project = repository.AddProject("Sample", "Test");
+        Evaluation result = repository.Evaluate(project, [], ["AssemblyAttribute"]);
+
+        Assert.Single(result.Identities("AssemblyAttribute"), name => name == CoverageExclusion);
+    }
+
+    [Fact]
+    public void CustomAfterDirectoryBuildProps_FromCommandLine_PreservesSdkDefaults()
+    {
+        using SdkRepository repository = new SdkRepository();
+        string custom = repository.AddFile("Custom.props", "<Project><PropertyGroup><AssemblyNamePrefix>Example.</AssemblyNamePrefix></PropertyGroup></Project>");
+        string project = repository.AddProject("My-Tool", "Console");
+        Evaluation result = repository.Evaluate(project, ["AssemblyNamePrefix", "AssemblyName", "RootNamespace", "TreatWarningsAsErrors", "CheckForOverflowUnderflow"], null,
+            "-p:CustomAfterDirectoryBuildProps=" + custom, "-p:ContinuousIntegrationBuild=true", "-p:Configuration=Debug");
+
+        Assert.Equal("Example.", result["AssemblyNamePrefix"]);
+        Assert.Equal("Example.My-Tool", result["AssemblyName"]);
+        Assert.Equal("Example.My_Tool", result["RootNamespace"]);
+        Assert.Equal("true", result["TreatWarningsAsErrors"]);
+        Assert.Equal("true", result["CheckForOverflowUnderflow"]);
     }
 
     [Fact]
@@ -147,17 +150,6 @@ public sealed class RepositoryConfigurationTests
         Assert.Equal("all", Assert.Single(references, item => item["Identity"] == "Meziantou.Analyzer")["PrivateAssets"]);
     }
 
-    [Fact]
-    public void SdkRole_ChangedByProject_FailsBuild()
-    {
-        using SdkRepository repository = new SdkRepository();
-        string project = repository.AddProject("Sample", "Console", SdkRepository.DefaultBody + "<PropertyGroup><SdkRole>Library</SdkRole></PropertyGroup>");
-        Evaluation result = repository.Evaluate(project, [], null, "-t:_GenboxValidateRole");
-
-        Assert.NotEqual(0, result.ExitCode);
-        Assert.Contains("SdkRole is set by the project SDK", result.Output, StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData("Benchmark", "net10.0", "Exe", false, true, true)]
     [InlineData("Console", "net10.0", "Exe", false, false, false)]
@@ -197,18 +189,26 @@ public sealed class RepositoryConfigurationTests
     }
 
     [Fact]
-    public void CentralPackageFile_InRepositoryRoot_OptsInAndSuppliesVersions()
+    public void SdkRole_ChangedByProject_FailsBuild()
     {
         using SdkRepository repository = new SdkRepository();
-        repository.AddFile("Directory.Packages.props", """<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include="MinVer" Version="1.2.3" /></ItemGroup></Project>""");
-        Evaluation result = repository.Evaluate(repository.AddProject("Sample", "Library"), ["CentralPackageVersionsFileImported", "ManagePackageVersionsCentrally"], ["PackageVersion", "PackageReference"]);
+        string project = repository.AddProject("Sample", "Console", SdkRepository.DefaultBody + "<PropertyGroup><SdkRole>Library</SdkRole></PropertyGroup>");
+        Evaluation result = repository.Evaluate(project, [], null, "-t:_GenboxValidateRole");
 
-        Assert.Equal("true", result["CentralPackageVersionsFileImported"]);
-        Assert.Equal("true", result["ManagePackageVersionsCentrally"]);
-        Assert.Equal("1.2.3", Assert.Single(result.Items["PackageVersion"], item => item["Identity"] == "MinVer")["Version"]);
-        Assert.Contains(result.Items["PackageVersion"], item => item["Identity"] == "Meziantou.Analyzer");
-        IReadOnlyDictionary<string, string> reference = Assert.Single(result.Items["PackageReference"], item => item["Identity"] == "MinVer");
-        Assert.True(string.IsNullOrEmpty(reference.GetValueOrDefault("Version")));
-        Assert.Equal("all", reference["PrivateAssets"]);
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains("SdkRole is set by the project SDK", result.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TargetFramework_SetExplicitly_PreventsDefaultFramework()
+    {
+        using SdkRepository repository = new SdkRepository();
+        string single = repository.AddProject("Single", "Console", "<PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>");
+        Assert.Equal("net9.0", repository.Evaluate(single, ["TargetFramework"])["TargetFramework"]);
+
+        string multi = repository.AddProject("Multi", "Console", "<PropertyGroup><TargetFrameworks>net9.0;net10.0</TargetFrameworks></PropertyGroup>");
+        Evaluation frameworks = repository.Evaluate(multi, ["TargetFramework", "TargetFrameworks"]);
+        Assert.Empty(frameworks["TargetFramework"]);
+        Assert.Equal("net9.0;net10.0", frameworks["TargetFrameworks"]);
     }
 }

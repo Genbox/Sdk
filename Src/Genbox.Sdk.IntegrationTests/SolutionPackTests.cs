@@ -8,19 +8,6 @@ namespace Genbox.Sdk.Builder.Tests;
 public sealed class SolutionPackTests
 {
     [Fact]
-    public void Execute_ProjectWithoutSdkPackaging_ReportsRequirement()
-    {
-        using TestDirectory directory = new TestDirectory();
-        directory.Write("NuGet.Config", "<configuration><packageSources><clear /></packageSources></configuration>");
-        directory.Write("Lib.csproj", """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>""");
-        directory.Write("Lib.slnx", """<Solution><Project Path="Lib.csproj" /></Solution>""");
-
-        using BuildSession session = directory.Session([new Solution("Lib.slnx", Package.Tool("Lib"))], "pack");
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => BuildTasks.Execute(session));
-        Assert.Contains("Genbox.Sdk role", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Execute_MultipleSolutions_PacksOneSetWithDistinctOwners()
     {
         using TestDirectory directory = new TestDirectory();
@@ -114,6 +101,19 @@ public sealed class SolutionPackTests
             BuildTasks.Execute(session);
             Assert.Single(Directory.GetFiles(session.Packages, "*.nupkg"));
         }
+    }
+
+    [Fact]
+    public void Execute_ProjectWithoutSdkPackaging_ReportsRequirement()
+    {
+        using TestDirectory directory = new TestDirectory();
+        directory.Write("NuGet.Config", "<configuration><packageSources><clear /></packageSources></configuration>");
+        directory.Write("Lib.csproj", """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>""");
+        directory.Write("Lib.slnx", """<Solution><Project Path="Lib.csproj" /></Solution>""");
+
+        using BuildSession session = directory.Session([new Solution("Lib.slnx", Package.Tool("Lib"))], "pack");
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => BuildTasks.Execute(session));
+        Assert.Contains("Genbox.Sdk role", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -14,6 +14,7 @@ internal sealed record ExecutionPlan(
     private static readonly IReadOnlyDictionary<string, PackageDeclaration> EmptyPackages = ReadOnlyDictionary<string, PackageDeclaration>.Empty;
 
     public bool RunsTests => Tests.Count > 0;
+
     public IReadOnlyList<BuildStage> Stages { get; } =
     [
         BuildStage.Prepare,

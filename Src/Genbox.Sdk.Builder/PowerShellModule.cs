@@ -37,13 +37,13 @@ public sealed class PowerShellModule(string path) : BuildStep(path)
             ExplicitPath(SmokeTest, $"{location}.{nameof(SmokeTest)}");
     }
 
+    internal override ResolvedAction Resolve(string directory, string path, string location) => new ResolvedModule(this, path, location,
+        Projects.Select(project => new ProjectSelector(project).Resolve(directory)).ToArray(),
+        SmokeTest == null ? null : BuildFiles.FullPath(SmokeTest, directory));
+
     private static void ExplicitPath(string path, string location)
     {
         if (Text(path, location).AsSpan().IndexOfAny('*', '?') >= 0)
             throw Error(location, "expected an explicit path");
     }
-
-    internal override ResolvedAction Resolve(string directory, string path, string location) => new ResolvedModule(this, path, location,
-        Projects.Select(project => new ProjectSelector(project).Resolve(directory)).ToArray(),
-        SmokeTest == null ? null : BuildFiles.FullPath(SmokeTest, directory));
 }

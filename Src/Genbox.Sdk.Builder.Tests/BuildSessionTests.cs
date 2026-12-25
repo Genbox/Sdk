@@ -7,18 +7,13 @@ namespace Genbox.Sdk.Builder.Tests;
 public sealed class BuildSessionTests
 {
     [Fact]
-    public void Prepare_BuildScriptInNestedCheckout_KeepsOutputAndLocksInScriptDirectory()
+    public void Constructor_ExplicitCiPropertyInOtherCasing_OverridesFlag()
     {
         using TestDirectory directory = new TestDirectory();
-        directory.Write(".git/HEAD");
-        string root = Path.GetDirectoryName(directory.Write("nested/Build.cs"))!;
-        BuildStep[] settings = [new Solution("App.slnx")];
-        using BuildSession session = new BuildSession(root, settings, CommandLine.Parse(["build"]), false);
-        session.Prepare();
+        using BuildSession session = directory.Session("test", "--continuous-integration", "--property", "continuousintegrationbuild=false", "--property", "restorelockedmode=false");
 
-        Assert.Equal(root, session.Root);
-        Assert.Equal(Path.Combine(root, "artifacts", "build", "release"), session.Output);
-        Assert.True(File.Exists(Path.Combine(root, "artifacts", ".build.workspace.lock")));
+        Assert.Equal("false", session.DotNet.MSBuildProperties["ContinuousIntegrationBuild"]);
+        Assert.Equal("false", session.DotNet.MSBuildProperties["RestoreLockedMode"]);
     }
 
     [Fact]
@@ -71,12 +66,17 @@ public sealed class BuildSessionTests
     }
 
     [Fact]
-    public void Constructor_ExplicitCiPropertyInOtherCasing_OverridesFlag()
+    public void Prepare_BuildScriptInNestedCheckout_KeepsOutputAndLocksInScriptDirectory()
     {
         using TestDirectory directory = new TestDirectory();
-        using BuildSession session = directory.Session("test", "--continuous-integration", "--property", "continuousintegrationbuild=false", "--property", "restorelockedmode=false");
+        directory.Write(".git/HEAD");
+        string root = Path.GetDirectoryName(directory.Write("nested/Build.cs"))!;
+        BuildStep[] settings = [new Solution("App.slnx")];
+        using BuildSession session = new BuildSession(root, settings, CommandLine.Parse(["build"]), false);
+        session.Prepare();
 
-        Assert.Equal("false", session.DotNet.MSBuildProperties["ContinuousIntegrationBuild"]);
-        Assert.Equal("false", session.DotNet.MSBuildProperties["RestoreLockedMode"]);
+        Assert.Equal(root, session.Root);
+        Assert.Equal(Path.Combine(root, "artifacts", "build", "release"), session.Output);
+        Assert.True(File.Exists(Path.Combine(root, "artifacts", ".build.workspace.lock")));
     }
 }

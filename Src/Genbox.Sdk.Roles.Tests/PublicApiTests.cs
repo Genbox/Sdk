@@ -8,20 +8,6 @@ public sealed class PublicApiTests
                                    <ItemGroup><AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" /></ItemGroup>
                                    """;
 
-    [Theory]
-    [InlineData("<IsPackable>false</IsPackable>", true)]
-    [InlineData("<IncludeAnalyzers>false</IncludeAnalyzers>", false)]
-    public void Library_WithoutPackagingOrAnalyzers_IsNotTracked(string setting, bool otherAnalyzers)
-    {
-        using SdkRepository repository = new SdkRepository();
-        string project = repository.AddProject("MyLibrary", "Library", SdkRepository.DefaultBody + $"<PropertyGroup>{setting}</PropertyGroup>");
-        Evaluation result = Track(repository, project, "1.0.0");
-
-        Assert.Equal("false", result["_TrackPublicApi"]);
-        Assert.DoesNotContain("Microsoft.CodeAnalysis.PublicApiAnalyzers", result.Identities("PackageReference"));
-        Assert.Equal(otherAnalyzers, result.Identities("PackageReference").Contains("Meziantou.Analyzer", StringComparer.Ordinal));
-    }
-
     [Fact]
     public void Library_BeforeVersionOne_BuildsWithoutApiFiles()
     {
@@ -69,6 +55,20 @@ public sealed class PublicApiTests
         Assert.Contains("CS1591", result["WarningsAsErrors"].Split(';'));
         Assert.Contains("Meziantou.Analyzer", result.Identities("PackageReference"));
         Assert.DoesNotContain("Microsoft.CodeAnalysis.PublicApiAnalyzers", result.Identities("PackageReference"));
+    }
+
+    [Theory]
+    [InlineData("<IsPackable>false</IsPackable>", true)]
+    [InlineData("<IncludeAnalyzers>false</IncludeAnalyzers>", false)]
+    public void Library_WithoutPackagingOrAnalyzers_IsNotTracked(string setting, bool otherAnalyzers)
+    {
+        using SdkRepository repository = new SdkRepository();
+        string project = repository.AddProject("MyLibrary", "Library", SdkRepository.DefaultBody + $"<PropertyGroup>{setting}</PropertyGroup>");
+        Evaluation result = Track(repository, project, "1.0.0");
+
+        Assert.Equal("false", result["_TrackPublicApi"]);
+        Assert.DoesNotContain("Microsoft.CodeAnalysis.PublicApiAnalyzers", result.Identities("PackageReference"));
+        Assert.Equal(otherAnalyzers, result.Identities("PackageReference").Contains("Meziantou.Analyzer", StringComparer.Ordinal));
     }
 
     private static Evaluation Track(SdkRepository repository, string project, string version) => repository.Evaluate(project, ["_TrackPublicApi"], ["PackageReference"], "-t:ConfigurePublicApi", "-p:IncludeMinVer=false", "-p:Version=" + version);

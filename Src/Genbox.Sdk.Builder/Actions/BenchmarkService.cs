@@ -8,7 +8,9 @@ namespace Genbox.Sdk.Builder.Actions;
 internal sealed class BenchmarkService(BuildSession run)
 {
     private readonly HashSet<string> _repeated = run.Plan.Benchmarks.CountBy(entry => entry.Path, PathComparer)
-                                                    .Where(pair => pair.Value > 1).Select(pair => pair.Key).ToHashSet(PathComparer);
+                                                    .Where(pair => pair.Value > 1)
+                                                    .Select(pair => pair.Key)
+                                                    .ToHashSet(PathComparer);
 
     public void Benchmark()
     {
@@ -27,10 +29,6 @@ internal sealed class BenchmarkService(BuildSession run)
         }
     }
 
-    internal void Run(ResolvedAction<Benchmark> entry, string output)
-    {
-        // BenchmarkDotNet already exports CSV, HTML and GitHub Markdown. Builder reads the joined JSON report.
-        run.DotNet.Run(entry.Path, run.IsCi || _repeated.Contains(entry.Path),
-            ["--filter", .. entry.Step.Filter, "--artifacts", output, "--exporters", "json", "--memory", "--join", "--stopOnFirstError"]);
-    }
+    // BenchmarkDotNet already exports CSV, HTML and GitHub Markdown. Builder reads the joined JSON report.
+    internal void Run(ResolvedAction<Benchmark> entry, string output) => run.DotNet.Run(entry.Path, run.IsCi || _repeated.Contains(entry.Path), ["--filter", .. entry.Step.Filter, "--artifacts", output, "--exporters", "json", "--memory", "--join", "--stopOnFirstError"]);
 }

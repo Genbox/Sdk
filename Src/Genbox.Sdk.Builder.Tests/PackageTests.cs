@@ -74,6 +74,38 @@ public sealed class PackageTests : IDisposable
         Assert.Contains($"staged version is {version}", error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Collect_DuplicateIdsUnderDifferentFileNames_Throws()
+    {
+        AddPackage("Lib", true);
+        AddPackage("LIB", true, fileName: "Another.1.2.3");
+        using BuildSession session = PackSession();
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
+        Assert.Contains("Duplicate package ID", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(IdentityPolicies))]
+    public void Collect_FileNameDiffersFromManifest_ValidatesManifestIdentity(Package[] policy, string expected)
+    {
+        AddPackage("Lib", fileName: "Other.1.2.3");
+        using BuildSession session = PackSession(policy);
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("analyzers/dotnet/Microsoft.CodeAnalysis.dll")]
+    [InlineData("analyzers/dotnet/roslyn4.14/cs/microsoft.codeanalysis.csharp.dll")]
+    public void Collect_GeneratorWithCompilerAssembly_Throws(string file)
+    {
+        AddPackage("Lib", asset: file);
+        using BuildSession session = PackSession([Package.SourceGenerator("Lib")]);
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
+
+        Assert.Contains(file, error.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("bad id")]
     [InlineData("Tools..Helpers")]
@@ -86,6 +118,16 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
+    public void Collect_LegacySymbols_ThrowsWithSnupkgAdvice()
+    {
+        AddPackage("Lib");
+        using BuildSession session = PackSession();
+        File.WriteAllText(Path.Combine(Work("Lib.1.2.3"), "Lib.1.2.3.symbols.nupkg"), "");
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
+        Assert.Contains("SymbolPackageFormat=snupkg", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Collect_LibraryWithoutSymbols_Throws()
     {
         AddPackage("Lib");
@@ -94,14 +136,15 @@ public sealed class PackageTests : IDisposable
         Assert.Contains("Lib.1.2.3.snupkg", error.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Validation_LibraryRelease_RequiresPushedSourcesSymbolsAndDocumentation()
+    [Theory]
+    [InlineData("bad", "1.0.0")]
+    [InlineData("1.0.0", "[bad]")]
+    public void Collect_MalformedNuGetVersion_Throws(string version, string range)
     {
-        Package[] policy = [Package.Library("Lib"), Package.Tool("Tool")];
-        using BuildSession session = PackSession(policy, "--validate-release");
-        Assert.True(session.ChecksPushedSources);
-        Assert.Contains(NuGetPackageValidationRules.Symbols, policy[0].Validation.Rules);
-        Assert.Contains(NuGetPackageValidationRules.XmlDocumentationMustBePresent, policy[0].Validation.Rules);
+        AddPackage("App", version: version, dependencies: $"""<dependencies><dependency id="External" version="{range}" /></dependencies>""");
+        using BuildSession session = PackSession();
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
+        Assert.Contains("invalid .nuspec", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -118,6 +161,17 @@ public sealed class PackageTests : IDisposable
         Assert.DoesNotContain(PackageValidation.Common.Description, report, StringComparison.Ordinal);
         long size = new FileInfo(Path.Combine(session.Packages, "Corp.Generator.1.2.3.nupkg")).Length;
         Assert.Contains($"| Corp.Generator | 1.2.3 | C# analyzer | {size} | — |", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Collect_OrphanSymbols_Throws()
+    {
+        AddPackage("Lib", true);
+        using BuildSession session = PackSession([Package.Library("Lib")]);
+        File.WriteAllText(Path.Combine(Work("Lib.1.2.3"), "Other.snupkg"), "unpaired");
+
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
+        Assert.Contains("No matching NuGet package", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -143,76 +197,14 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void IsValidId_LongId_AllowsAtMostOneHundredCharacters()
+    public void Collect_ReleaseWithFailedRule_ReportsRule()
     {
-        Assert.True(PackageMetadata.IsValidId(new string('a', 100)));
-        Assert.False(PackageMetadata.IsValidId(new string('a', 101)));
-    }
-
-    [Fact]
-    public void Validation_PrivateLibrary_RequiresSymbolsAndDocumentationWithoutSourceLink()
-    {
-        Package[] policy = [Package.PrivateLibrary("Lib")];
-        Assert.True(policy[0].Validation.RequiresSymbols);
-        Assert.False(policy[0].Validation.ValidatesSourceLink);
-        Assert.Contains(NuGetPackageValidationRules.XmlDocumentationMustBePresent, policy[0].Validation.Rules);
+        Package[] policy = [Package.Tool("Lib")];
+        AddPackage("Lib", asset: "content/Lib.txt");
         using BuildSession session = PackSession(policy, "--validate-release");
-        Assert.False(session.ChecksPushedSources);
-        Assert.DoesNotContain(NuGetPackageValidationRules.Symbols, policy[0].Validation.Rules);
-    }
-
-    [Theory]
-    [InlineData("analyzers/dotnet/Microsoft.CodeAnalysis.dll")]
-    [InlineData("analyzers/dotnet/roslyn4.14/cs/microsoft.codeanalysis.csharp.dll")]
-    public void Collect_GeneratorWithCompilerAssembly_Throws(string file)
-    {
-        AddPackage("Lib", asset: file);
-        using BuildSession session = PackSession([Package.SourceGenerator("Lib")]);
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
-
-        Assert.Contains(file, error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Collect_DuplicateIdsUnderDifferentFileNames_Throws()
-    {
-        AddPackage("Lib", true);
-        AddPackage("LIB", true, fileName: "Another.1.2.3");
-        using BuildSession session = PackSession();
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
-        Assert.Contains("Duplicate package ID", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Collect_LegacySymbols_ThrowsWithSnupkgAdvice()
-    {
-        AddPackage("Lib");
-        using BuildSession session = PackSession();
-        File.WriteAllText(Path.Combine(Work("Lib.1.2.3"), "Lib.1.2.3.symbols.nupkg"), "");
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
-        Assert.Contains("SymbolPackageFormat=snupkg", error.Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("bad", "1.0.0")]
-    [InlineData("1.0.0", "[bad]")]
-    public void Collect_MalformedNuGetVersion_Throws(string version, string range)
-    {
-        AddPackage("App", version: version, dependencies: $"""<dependencies><dependency id="External" version="{range}" /></dependencies>""");
-        using BuildSession session = PackSession();
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
-        Assert.Contains("invalid .nuspec", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Collect_OrphanSymbols_Throws()
-    {
-        AddPackage("Lib", true);
-        using BuildSession session = PackSession([Package.Library("Lib")]);
-        File.WriteAllText(Path.Combine(Work("Lib.1.2.3"), "Other.snupkg"), "unpaired");
-
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
-        Assert.Contains("No matching NuGet package", error.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Package validation failed:", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Lib.1.2.3.nupkg: NPV", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -223,6 +215,13 @@ public sealed class PackageTests : IDisposable
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
 
         Assert.Contains("version 1.2.3 does not match expected 2.0.0", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void IsValidId_LongId_AllowsAtMostOneHundredCharacters()
+    {
+        Assert.True(PackageMetadata.IsValidId(new string('a', 100)));
+        Assert.False(PackageMetadata.IsValidId(new string('a', 101)));
     }
 
     [Fact]
@@ -237,24 +236,25 @@ public sealed class PackageTests : IDisposable
     }
 
     [Fact]
-    public void Collect_ReleaseWithFailedRule_ReportsRule()
+    public void Validation_LibraryRelease_RequiresPushedSourcesSymbolsAndDocumentation()
     {
-        Package[] policy = [Package.Tool("Lib")];
-        AddPackage("Lib", asset: "content/Lib.txt");
+        Package[] policy = [Package.Library("Lib"), Package.Tool("Tool")];
         using BuildSession session = PackSession(policy, "--validate-release");
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
-        Assert.StartsWith("Package validation failed:", error.Message, StringComparison.Ordinal);
-        Assert.Contains("Lib.1.2.3.nupkg: NPV", error.Message, StringComparison.Ordinal);
+        Assert.True(session.ChecksPushedSources);
+        Assert.Contains(NuGetPackageValidationRules.Symbols, policy[0].Validation.Rules);
+        Assert.Contains(NuGetPackageValidationRules.XmlDocumentationMustBePresent, policy[0].Validation.Rules);
     }
 
-    [Theory]
-    [MemberData(nameof(IdentityPolicies))]
-    public void Collect_FileNameDiffersFromManifest_ValidatesManifestIdentity(Package[] policy, string expected)
+    [Fact]
+    public void Validation_PrivateLibrary_RequiresSymbolsAndDocumentationWithoutSourceLink()
     {
-        AddPackage("Lib", fileName: "Other.1.2.3");
-        using BuildSession session = PackSession(policy);
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Collect(session));
-        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+        Package[] policy = [Package.PrivateLibrary("Lib")];
+        Assert.True(policy[0].Validation.RequiresSymbols);
+        Assert.False(policy[0].Validation.ValidatesSourceLink);
+        Assert.Contains(NuGetPackageValidationRules.XmlDocumentationMustBePresent, policy[0].Validation.Rules);
+        using BuildSession session = PackSession(policy, "--validate-release");
+        Assert.False(session.ChecksPushedSources);
+        Assert.DoesNotContain(NuGetPackageValidationRules.Symbols, policy[0].Validation.Rules);
     }
 
     private static void Collect(BuildSession session) => new PackageService(session).Collect(session.Packages, Path.Combine(session.Output, "work"));

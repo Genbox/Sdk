@@ -15,19 +15,19 @@ public sealed class CommandLineTests
         Assert.True(options.ValidateRelease);
     }
 
-    [Fact]
-    public void Parse_FlagWithValue_SaysThatItTakesNone()
-    {
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(["test", "--binlog=false"]));
-        Assert.Equal("--binlog takes no value.", error.Message);
-    }
-
     [Theory]
     [InlineData(".")]
     [InlineData("..")]
     [InlineData("../out")]
     [InlineData(@"..\out")]
     public void Parse_ConfigurationWithPath_Throws(string configuration) => Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(["test", "--configuration", configuration]));
+
+    [Fact]
+    public void Parse_FlagWithValue_SaysThatItTakesNone()
+    {
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => CommandLine.Parse(["test", "--binlog=false"]));
+        Assert.Equal("--binlog takes no value.", error.Message);
+    }
 
     [Theory]
     [InlineData("")]

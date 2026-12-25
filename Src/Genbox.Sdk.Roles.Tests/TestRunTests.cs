@@ -5,6 +5,34 @@ namespace Genbox.Sdk.Roles.Tests;
 public sealed class TestRunTests
 {
     [Fact]
+    public void TestConfig_InProjectOnCi_ReplacesSdkDefault()
+    {
+        using SdkRepository repository = new SdkRepository();
+        string project = repository.AddProject("Sample.Tests", "Test");
+        string path = repository.AddFile("Src/Sample.Tests/testconfig.json", "{}");
+        Evaluation ci = repository.Evaluate(project, [], ["None"], "-p:ContinuousIntegrationBuild=true");
+
+        Assert.Equal(path, TestConfig(ci)["FullPath"]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TestProject_OnGitHubActionsWithCiOptOut_DoesNotFailOnWarnings(bool useLocalProps)
+    {
+        using SdkRepository repository = new SdkRepository();
+        if (useLocalProps)
+            repository.AddFile("Src/Directory.Build.props", "<Project><PropertyGroup><ContinuousIntegrationBuild>false</ContinuousIntegrationBuild></PropertyGroup></Project>");
+
+        string project = repository.AddProject("Sample.Tests", "Test");
+        string[] args = useLocalProps ? ["-p:GITHUB_ACTIONS=true"] : ["-p:GITHUB_ACTIONS=true", "-p:ContinuousIntegrationBuild=false"];
+        Evaluation local = repository.Evaluate(project, ["TreatWarningsAsErrors"], ["None"], args);
+
+        Assert.Equal("false", local["TreatWarningsAsErrors"]);
+        TestConfig(local);
+    }
+
+    [Fact]
     public void TestProject_OnGitHubActions_FailsOnWarningsAndLeavesCollectionToBuilder()
     {
         using SdkRepository repository = new SdkRepository();
@@ -31,34 +59,6 @@ public sealed class TestRunTests
         Assert.False(document.RootElement.TryGetProperty("commandLineOptions", out _));
         JsonElement filters = document.RootElement.GetProperty("codeCoverage").GetProperty("Configuration").GetProperty("CodeCoverage");
         Assert.True(filters.GetProperty("Sources").GetProperty("Exclude").GetArrayLength() > 0);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void TestProject_OnGitHubActionsWithCiOptOut_DoesNotFailOnWarnings(bool useLocalProps)
-    {
-        using SdkRepository repository = new SdkRepository();
-        if (useLocalProps)
-            repository.AddFile("Src/Directory.Build.props", "<Project><PropertyGroup><ContinuousIntegrationBuild>false</ContinuousIntegrationBuild></PropertyGroup></Project>");
-
-        string project = repository.AddProject("Sample.Tests", "Test");
-        string[] args = useLocalProps ? ["-p:GITHUB_ACTIONS=true"] : ["-p:GITHUB_ACTIONS=true", "-p:ContinuousIntegrationBuild=false"];
-        Evaluation local = repository.Evaluate(project, ["TreatWarningsAsErrors"], ["None"], args);
-
-        Assert.Equal("false", local["TreatWarningsAsErrors"]);
-        TestConfig(local);
-    }
-
-    [Fact]
-    public void TestConfig_InProjectOnCi_ReplacesSdkDefault()
-    {
-        using SdkRepository repository = new SdkRepository();
-        string project = repository.AddProject("Sample.Tests", "Test");
-        string path = repository.AddFile("Src/Sample.Tests/testconfig.json", "{}");
-        Evaluation ci = repository.Evaluate(project, [], ["None"], "-p:ContinuousIntegrationBuild=true");
-
-        Assert.Equal(path, TestConfig(ci)["FullPath"]);
     }
 
     [Fact]

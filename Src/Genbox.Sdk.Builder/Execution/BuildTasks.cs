@@ -13,6 +13,18 @@ internal static class BuildTasks
             session.Summary.Measure(stage, () => ExecuteStage(session, stage));
     }
 
+    internal static void BuildSolutions(BuildSession session)
+    {
+        foreach (ResolvedAction<Solution> solution in session.Plan.Solutions)
+            session.DotNet.Build(solution.Path);
+    }
+
+    internal static void TestAll(BuildSession session)
+    {
+        foreach (ResolvedAction<Test> test in session.Plan.Tests)
+            session.DotNet.Test(test.Path, session.ResultsDirectory(test));
+    }
+
     private static void ExecuteStage(BuildSession session, BuildStage stage)
     {
         switch (stage)
@@ -35,18 +47,6 @@ internal static class BuildTasks
             default:
                 throw new InvalidOperationException($"Unknown stage '{stage}'.");
         }
-    }
-
-    internal static void BuildSolutions(BuildSession session)
-    {
-        foreach (ResolvedAction<Solution> solution in session.Plan.Solutions)
-            session.DotNet.Build(solution.Path);
-    }
-
-    internal static void TestAll(BuildSession session)
-    {
-        foreach (ResolvedAction<Test> test in session.Plan.Tests)
-            session.DotNet.Test(test.Path, session.ResultsDirectory(test));
     }
 
     private static void ExecuteTest(BuildSession session)

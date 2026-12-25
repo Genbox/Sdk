@@ -51,6 +51,15 @@ public static class BuilderHost
         };
     }
 
+    // Builder reports its own failures as InvalidOperationException. Anything else is a defect, so the log keeps its type and stack.
+    internal static string Describe(Exception exception, bool log)
+    {
+        if (exception is InvalidOperationException)
+            return exception.Message;
+
+        return log ? exception.ToString() : $"{exception.GetType().Name}: {exception.Message}";
+    }
+
     private static void List(string directory, IReadOnlyList<BuildStep> actions, string? group)
     {
         foreach (string line in ActionReport.Describe(BuildConfiguration.List(directory, actions, group)))
@@ -70,15 +79,6 @@ public static class BuilderHost
             Console.Error.WriteLine(Describe(exception, true));
             return 1;
         }
-    }
-
-    // Builder reports its own failures as InvalidOperationException. Anything else is a defect, so the log keeps its type and stack.
-    internal static string Describe(Exception exception, bool log)
-    {
-        if (exception is InvalidOperationException)
-            return exception.Message;
-
-        return log ? exception.ToString() : $"{exception.GetType().Name}: {exception.Message}";
     }
 
     private static int Execute(string directory, IReadOnlyList<BuildStep> actions, CommandLine options)

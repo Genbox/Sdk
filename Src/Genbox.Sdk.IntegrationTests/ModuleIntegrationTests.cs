@@ -89,84 +89,6 @@ public sealed class ModuleIntegrationTests : IDisposable
                                            """);
     }
 
-    // The PowerShell Gallery cannot delete a version, so scratch files and build outputs must stay out of the package.
-    [Fact]
-    public void List_ChangedModuleFiles_ReturnsWorkingFilesAndThrowsForRelease()
-    {
-        using TestRepository repository = new TestRepository();
-        repository.Files.Write(".gitignore", "bin/\n*.log\n");
-        string manifest = repository.Files.Write("Module/Test.Module/Test.Module.psd1", "committed");
-        repository.Files.Write("Module/Test.Module/ Helper.ps1");
-        repository.Files.Write("Module/Test.Module/Private/Helpers.ps1");
-        string deleted = repository.Files.Write("Module/Test.Module/Deleted.ps1");
-        repository.Files.Write("Module/Other.txt");
-        repository.Commit();
-
-        string source = Path.GetDirectoryName(manifest)!;
-        using BuildSession local = repository.Files.Session(Settings(), "pack");
-        using BuildSession release = repository.Files.Session(Settings(), "pack", "--validate-release");
-        repository.Files.Write("Module/Other.txt", "changed");
-        repository.Files.Write("Module/Test.Module/bin/Debug/Test.dll");
-        repository.Files.Write("Module/Test.Module/trace.log");
-        Assert.Equal([" Helper.ps1", "Deleted.ps1", "Private/Helpers.ps1", "Test.Module.psd1"], ModuleFiles.List(release, source));
-
-        File.Delete(deleted);
-        Assert.Equal([" Helper.ps1", "Private/Helpers.ps1", "Test.Module.psd1"], ModuleFiles.List(local, source));
-        string notes = repository.Files.Write("Module/Test.Module/notes.txt");
-        Assert.Equal([" Helper.ps1", "Private/Helpers.ps1", "Test.Module.psd1", "notes.txt"], ModuleFiles.List(local, source));
-        RejectChanges("Module/Test.Module/Deleted.ps1, Module/Test.Module/notes.txt");
-
-        File.Delete(notes);
-        repository.Files.Write("Module/Test.Module/Deleted.ps1");
-        repository.Files.Write("Module/Test.Module/Test.Module.psd1", "changed");
-        RejectChanges("Module/Test.Module/Test.Module.psd1");
-
-        repository.Files.Write("Module/Test.Module/Staged.ps1");
-        repository.Git("add", "--all");
-        Assert.Equal([" Helper.ps1", "Deleted.ps1", "Private/Helpers.ps1", "Staged.ps1", "Test.Module.psd1"], ModuleFiles.List(local, source));
-        RejectChanges("Module/Test.Module/Staged.ps1, Module/Test.Module/Test.Module.psd1");
-
-        void RejectChanges(string paths)
-        {
-            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => ModuleFiles.List(release, source));
-            Assert.EndsWith($"a release packs only committed module files. Commit or revert changes to {paths}.", error.Message, StringComparison.Ordinal);
-        }
-    }
-
-    [Fact]
-    public void Execute_StaleStandaloneOutput_PacksRefreshedAssembly()
-    {
-        RequirePowerShell();
-        WriteLibrary("<Version>1.2.3</Version>");
-        WriteModule();
-        _directory.Write("Lib/Directory.Build.props", """
-                                                      <Project>
-                                                        <PropertyGroup>
-                                                          <BaseOutputPath>bin/$(SolutionName)/</BaseOutputPath>
-                                                          <BaseIntermediateOutputPath>obj/$(SolutionName)/</BaseIntermediateOutputPath>
-                                                          <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
-                                                        </PropertyGroup>
-                                                      </Project>
-                                                      """);
-
-        using (BuildSession seed = _directory.Session(Settings(), "pack"))
-            seed.DotNet.Build(Path.Combine(_directory.Root, "Lib", "Lib.csproj"));
-
-        string assembly = Path.Combine(_directory.Root, "Lib", "bin", "Release", "net10.0", "Lib.dll");
-        byte[] stale = File.ReadAllBytes(assembly);
-        _directory.Write("Lib/Greeter.cs", """internal static class Greeter { internal const string Payload = "new"; }""");
-
-        using BuildSession session = _directory.Session(Settings(), "pack", "--validate-release", "--expected-version", "1.2.3");
-        BuildTasks.Execute(session);
-
-        string package = Path.Combine(session.PowerShellModules, "packages", "Test.Module.1.2.3.nupkg");
-        string expanded = Path.Combine(_directory.Root, "expanded");
-        ZipFile.ExtractToDirectory(package, expanded);
-        byte[] packed = File.ReadAllBytes(Path.Combine(expanded, "lib", "Lib.dll"));
-        Assert.NotEqual(stale, packed);
-        Assert.Equal(File.ReadAllBytes(assembly), packed);
-    }
-
     // The modules are checked before packages/ is replaced, so a failed module keeps both outputs of the earlier run.
     [Fact]
     public void Execute_ModuleVersionDiffersFromPackage_KeepsEarlierOutputs()
@@ -197,6 +119,7 @@ public sealed class ModuleIntegrationTests : IDisposable
                             Add-Type -Path (Join-Path $PSScriptRoot 'lib/Lib.dll')
                             function Get-Greeting([string]$Name) { [Greeter]::Hello($Name) }
                             """;
+
         WriteModule();
         _directory.Write("Module/Test.Module/Test.Module.psm1", psm1);
         _directory.Write("Module/Second.Module/Second.Module.psd1", Manifest.Replace("Test.Module.psm1", "Second.Module.psm1", StringComparison.Ordinal));
@@ -242,79 +165,6 @@ public sealed class ModuleIntegrationTests : IDisposable
         Assert.Empty(Directory.GetDirectories(failed.Output, ".pack"));
     }
 
-    [Theory]
-    [InlineData("throw 'Unexpected greeting'", "Unexpected greeting")]
-    [InlineData("exit 3", "exited with code 3")]
-    public void ModuleScript_FailingSmokeTest_Fails(string smokeTest, string expected)
-    {
-        RequirePowerShell();
-        string module = WriteModule();
-        string script = _directory.Write("Smoke.ps1", smokeTest);
-
-        (bool succeeded, string output) = RunScript(module, "-Version", "1.2.3", "-SmokeTest", script);
-
-        Assert.False(succeeded);
-        Assert.Contains(expected, output, StringComparison.Ordinal);
-        Assert.Empty(Directory.GetFiles(Path.Combine(_directory.Root, "packages")));
-    }
-
-    [Theory]
-    [InlineData("ModuleVersion     = '0.0.0'", "", "set ModuleVersion = '0.0.0'")]
-    [InlineData("Author            = 'Test'", "", "missing required metadata: Author")]
-    [InlineData("Greets people.", "  ", "missing required metadata: Description")]
-    [InlineData("PSData = @{", "Other = @{", "add a PrivateData.PSData hashtable")]
-    [InlineData("Tags ", "Prerelease = 'beta'\n            Tags ", "without a Prerelease entry")]
-    [InlineData("FunctionsToExport = @('Get-Greeting')", "FunctionsToExport = @('Get-Greeting', 'Get-Other')", "FunctionsToExport lists Get-Greeting, Get-Other, but the module exports Get-Greeting")]
-    public void ModuleScript_UnsupportedManifest_Fails(string text, string replacement, string expected)
-    {
-        RequirePowerShell();
-        string module = WriteModule(Manifest.Replace(text, replacement, StringComparison.Ordinal));
-
-        (bool succeeded, string output) = RunScript(module, "-Version", "1.2.3");
-
-        Assert.False(succeeded);
-        Assert.Contains(expected, output, StringComparison.Ordinal);
-        Assert.Empty(Directory.GetFiles(Path.Combine(_directory.Root, "packages")));
-    }
-
-    [Fact]
-    public void ModuleScript_PlaceholderMetadata_FailsOnlyForRelease()
-    {
-        RequirePowerShell();
-        string module = WriteModule(Manifest.Replace("Greets people.", "TODO", StringComparison.Ordinal));
-
-        Assert.True(RunScript(module, "-Version", "1.2.3").Succeeded);
-        File.Delete(Path.Combine(_directory.Root, "packages", "Test.Module.1.2.3.nupkg"));
-        WriteModule(Manifest.Replace("Greets people.", "TODO", StringComparison.Ordinal));
-
-        (bool succeeded, string output) = RunScript(module, "-Version", "1.2.3", "-Release");
-        Assert.False(succeeded);
-        Assert.Contains("replace the TODO placeholders before a release", output, StringComparison.Ordinal);
-    }
-
-    // New-ModuleManifest in Windows PowerShell writes UTF-16 with a byte order mark.
-    [Fact]
-    public void ModuleScript_Utf16Manifest_SetsVersionAndKeepsTheRest()
-    {
-        RequirePowerShell();
-        string module = WriteModule();
-        string manifest = Path.Combine(module, "Test.Module.psd1");
-        File.WriteAllText(manifest, Manifest, Encoding.Unicode);
-
-        (bool succeeded, string output) = RunScript(module, "-Version", "1.2.3", "-Prerelease", "alpha05", "-Release");
-        Assert.True(succeeded, output);
-
-        string expected = Manifest.Replace("'0.0.0'", "'1.2.3'", StringComparison.Ordinal)
-                                  .Replace("PSData = @{", "PSData = @{ Prerelease = 'alpha05';", StringComparison.Ordinal);
-
-        Assert.Equal(expected.ReplaceLineEndings(), File.ReadAllText(manifest).ReplaceLineEndings());
-
-        string package = Path.Combine(_directory.Root, "packages", "Test.Module.1.2.3-alpha05.nupkg");
-        Assert.Equal(new PackageMetadata("Test.Module", NuGetVersion.Parse("1.2.3-alpha05"), ""), PackageMetadata.Read(package, true, "1.2.3-alpha05"));
-        using ZipArchive archive = ZipFile.OpenRead(package);
-        Assert.NotNull(archive.GetEntry("Test.Module.psm1"));
-    }
-
     [Fact]
     public void Execute_SmokeTestWritesFile_KeepsItOutOfModuleAndPackage()
     {
@@ -339,6 +189,157 @@ public sealed class ModuleIntegrationTests : IDisposable
         Assert.Contains("Prerelease = 'pre01'", File.ReadAllText(Path.Combine(expanded, "Test.Module.psd1")), StringComparison.Ordinal);
         string greeting = session.Process.Capture("pwsh", ["-NoProfile", "-NonInteractive", "-Command", "Import-Module ./Test.Module.psd1; Get-Greeting Ada"], expanded);
         Assert.Equal("Hello, Ada", greeting.Trim());
+    }
+
+    [Fact]
+    public void Execute_StaleStandaloneOutput_PacksRefreshedAssembly()
+    {
+        RequirePowerShell();
+        WriteLibrary("<Version>1.2.3</Version>");
+        WriteModule();
+        _directory.Write("Lib/Directory.Build.props", """
+                                                      <Project>
+                                                        <PropertyGroup>
+                                                          <BaseOutputPath>bin/$(SolutionName)/</BaseOutputPath>
+                                                          <BaseIntermediateOutputPath>obj/$(SolutionName)/</BaseIntermediateOutputPath>
+                                                          <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+                                                        </PropertyGroup>
+                                                      </Project>
+                                                      """);
+
+        using (BuildSession seed = _directory.Session(Settings(), "pack"))
+            seed.DotNet.Build(Path.Combine(_directory.Root, "Lib", "Lib.csproj"));
+
+        string assembly = Path.Combine(_directory.Root, "Lib", "bin", "Release", "net10.0", "Lib.dll");
+        byte[] stale = File.ReadAllBytes(assembly);
+        _directory.Write("Lib/Greeter.cs", """internal static class Greeter { internal const string Payload = "new"; }""");
+
+        using BuildSession session = _directory.Session(Settings(), "pack", "--validate-release", "--expected-version", "1.2.3");
+        BuildTasks.Execute(session);
+
+        string package = Path.Combine(session.PowerShellModules, "packages", "Test.Module.1.2.3.nupkg");
+        string expanded = Path.Combine(_directory.Root, "expanded");
+        ZipFile.ExtractToDirectory(package, expanded);
+        byte[] packed = File.ReadAllBytes(Path.Combine(expanded, "lib", "Lib.dll"));
+        Assert.NotEqual(stale, packed);
+        Assert.Equal(File.ReadAllBytes(assembly), packed);
+    }
+
+    // The PowerShell Gallery cannot delete a version, so scratch files and build outputs must stay out of the package.
+    [Fact]
+    public void List_ChangedModuleFiles_ReturnsWorkingFilesAndThrowsForRelease()
+    {
+        using TestRepository repository = new TestRepository();
+        repository.Files.Write(".gitignore", "bin/\n*.log\n");
+        string manifest = repository.Files.Write("Module/Test.Module/Test.Module.psd1", "committed");
+        repository.Files.Write("Module/Test.Module/ Helper.ps1");
+        repository.Files.Write("Module/Test.Module/Private/Helpers.ps1");
+        string deleted = repository.Files.Write("Module/Test.Module/Deleted.ps1");
+        repository.Files.Write("Module/Other.txt");
+        repository.Commit();
+
+        string source = Path.GetDirectoryName(manifest)!;
+        using BuildSession local = repository.Files.Session(Settings(), "pack");
+        using BuildSession release = repository.Files.Session(Settings(), "pack", "--validate-release");
+        repository.Files.Write("Module/Other.txt", "changed");
+        repository.Files.Write("Module/Test.Module/bin/Debug/Test.dll");
+        repository.Files.Write("Module/Test.Module/trace.log");
+        Assert.Equal([" Helper.ps1", "Deleted.ps1", "Private/Helpers.ps1", "Test.Module.psd1"], ModuleFiles.List(release, source));
+
+        File.Delete(deleted);
+        Assert.Equal([" Helper.ps1", "Private/Helpers.ps1", "Test.Module.psd1"], ModuleFiles.List(local, source));
+        string notes = repository.Files.Write("Module/Test.Module/notes.txt");
+        Assert.Equal([" Helper.ps1", "Private/Helpers.ps1", "Test.Module.psd1", "notes.txt"], ModuleFiles.List(local, source));
+        RejectChanges("Module/Test.Module/Deleted.ps1, Module/Test.Module/notes.txt");
+
+        File.Delete(notes);
+        repository.Files.Write("Module/Test.Module/Deleted.ps1");
+        repository.Files.Write("Module/Test.Module/Test.Module.psd1", "changed");
+        RejectChanges("Module/Test.Module/Test.Module.psd1");
+
+        repository.Files.Write("Module/Test.Module/Staged.ps1");
+        repository.Git("add", "--all");
+        Assert.Equal([" Helper.ps1", "Deleted.ps1", "Private/Helpers.ps1", "Staged.ps1", "Test.Module.psd1"], ModuleFiles.List(local, source));
+        RejectChanges("Module/Test.Module/Staged.ps1, Module/Test.Module/Test.Module.psd1");
+
+        void RejectChanges(string paths)
+        {
+            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => ModuleFiles.List(release, source));
+            Assert.EndsWith($"a release packs only committed module files. Commit or revert changes to {paths}.", error.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("throw 'Unexpected greeting'", "Unexpected greeting")]
+    [InlineData("exit 3", "exited with code 3")]
+    public void ModuleScript_FailingSmokeTest_Fails(string smokeTest, string expected)
+    {
+        RequirePowerShell();
+        string module = WriteModule();
+        string script = _directory.Write("Smoke.ps1", smokeTest);
+
+        (bool succeeded, string output) = RunScript(module, "-Version", "1.2.3", "-SmokeTest", script);
+
+        Assert.False(succeeded);
+        Assert.Contains(expected, output, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_directory.Root, "packages")));
+    }
+
+    [Fact]
+    public void ModuleScript_PlaceholderMetadata_FailsOnlyForRelease()
+    {
+        RequirePowerShell();
+        string module = WriteModule(Manifest.Replace("Greets people.", "TODO", StringComparison.Ordinal));
+
+        Assert.True(RunScript(module, "-Version", "1.2.3").Succeeded);
+        File.Delete(Path.Combine(_directory.Root, "packages", "Test.Module.1.2.3.nupkg"));
+        WriteModule(Manifest.Replace("Greets people.", "TODO", StringComparison.Ordinal));
+
+        (bool succeeded, string output) = RunScript(module, "-Version", "1.2.3", "-Release");
+        Assert.False(succeeded);
+        Assert.Contains("replace the TODO placeholders before a release", output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("ModuleVersion     = '0.0.0'", "", "set ModuleVersion = '0.0.0'")]
+    [InlineData("Author            = 'Test'", "", "missing required metadata: Author")]
+    [InlineData("Greets people.", "  ", "missing required metadata: Description")]
+    [InlineData("PSData = @{", "Other = @{", "add a PrivateData.PSData hashtable")]
+    [InlineData("Tags ", "Prerelease = 'beta'\n            Tags ", "without a Prerelease entry")]
+    [InlineData("FunctionsToExport = @('Get-Greeting')", "FunctionsToExport = @('Get-Greeting', 'Get-Other')", "FunctionsToExport lists Get-Greeting, Get-Other, but the module exports Get-Greeting")]
+    public void ModuleScript_UnsupportedManifest_Fails(string text, string replacement, string expected)
+    {
+        RequirePowerShell();
+        string module = WriteModule(Manifest.Replace(text, replacement, StringComparison.Ordinal));
+
+        (bool succeeded, string output) = RunScript(module, "-Version", "1.2.3");
+
+        Assert.False(succeeded);
+        Assert.Contains(expected, output, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_directory.Root, "packages")));
+    }
+
+    // New-ModuleManifest in Windows PowerShell writes UTF-16 with a byte order mark.
+    [Fact]
+    public void ModuleScript_Utf16Manifest_SetsVersionAndKeepsTheRest()
+    {
+        RequirePowerShell();
+        string module = WriteModule();
+        string manifest = Path.Combine(module, "Test.Module.psd1");
+        File.WriteAllText(manifest, Manifest, Encoding.Unicode);
+
+        (bool succeeded, string output) = RunScript(module, "-Version", "1.2.3", "-Prerelease", "alpha05", "-Release");
+        Assert.True(succeeded, output);
+
+        string expected = Manifest.Replace("'0.0.0'", "'1.2.3'", StringComparison.Ordinal)
+                                  .Replace("PSData = @{", "PSData = @{ Prerelease = 'alpha05';", StringComparison.Ordinal);
+
+        Assert.Equal(expected.ReplaceLineEndings(), File.ReadAllText(manifest).ReplaceLineEndings());
+
+        string package = Path.Combine(_directory.Root, "packages", "Test.Module.1.2.3-alpha05.nupkg");
+        Assert.Equal(new PackageMetadata("Test.Module", NuGetVersion.Parse("1.2.3-alpha05"), ""), PackageMetadata.Read(package, true, "1.2.3-alpha05"));
+        using ZipArchive archive = ZipFile.OpenRead(package);
+        Assert.NotNull(archive.GetEntry("Test.Module.psm1"));
     }
 
     private static BuildStep[] Settings(string? smokeTest = null) => [new Solution("Lib.slnx"), new PowerShellModule("Module/Test.Module/Test.Module.psd1") { Projects = ["Lib/Lib.csproj"], SmokeTest = smokeTest }];

@@ -5,6 +5,21 @@ namespace Genbox.Sdk.Roles.Tests;
 public sealed class SwitchTests
 {
     [Theory]
+    [InlineData("Release", null, "true", "true")]
+    [InlineData("Debug", "Release", "false", "true")]
+    [InlineData("Custom", null, "true", "")]
+    public void BuildDefaults_ConfigurationSetByProject_UseEarlyValueForOverflowAndFinalForSourcePaths(string configuration, string? commandLine, string overflow, string sourcePaths)
+    {
+        using SdkRepository repository = new SdkRepository();
+        string project = repository.AddProject("Sample", "Library", SdkRepository.DefaultBody + $"<PropertyGroup><Configuration>{configuration}</Configuration></PropertyGroup>");
+        string[] args = commandLine == null ? ["-p:ContinuousIntegrationBuild=false"] : ["-p:ContinuousIntegrationBuild=false", "-p:Configuration=" + commandLine];
+        Evaluation result = repository.Evaluate(project, ["CheckForOverflowUnderflow", "DeterministicSourcePaths"], null, args);
+
+        Assert.Equal(overflow, result["CheckForOverflowUnderflow"]);
+        Assert.Equal(sourcePaths, result["DeterministicSourcePaths"]);
+    }
+
+    [Theory]
     [InlineData("Src/Directory.Build.props")]
     [InlineData(null)]
     public void BuildDefaults_WithExplicitOverrides_PreserveThem(string? propsFile)
@@ -42,6 +57,24 @@ public sealed class SwitchTests
         Assert.Equal(ci, evaluation["TreatWarningsAsErrors"]);
     }
 
+    [Fact]
+    public void ConfigureAwaitFody_CustomWeavers_LeavesReferencesAndWarningsToProject()
+    {
+        using SdkRepository repository = new SdkRepository();
+        string project = repository.AddProject("Sample", "Library", SdkRepository.DefaultBody + """
+                                                                                                <PropertyGroup>
+                                                                                                  <EnableConfigureAwaitFody>true</EnableConfigureAwaitFody>
+                                                                                                  <WeaverConfiguration><Weavers><Other /></Weavers></WeaverConfiguration>
+                                                                                                </PropertyGroup>
+                                                                                                """);
+
+        Evaluation result = repository.Evaluate(project, ["WeaverConfiguration", "NoWarn"], ["PackageReference"]);
+        Assert.Contains("<Other", result["WeaverConfiguration"], StringComparison.Ordinal);
+        Assert.DoesNotContain("CA2007", result["NoWarn"].Split(';'));
+        Assert.DoesNotContain("Fody", result.Identities("PackageReference"));
+        Assert.DoesNotContain("ConfigureAwait.Fody", result.Identities("PackageReference"));
+    }
+
     [Theory]
     [InlineData("", false)]
     [InlineData("<EnableConfigureAwaitFody>true</EnableConfigureAwaitFody>", true)]
@@ -76,22 +109,129 @@ public sealed class SwitchTests
     }
 
     [Fact]
-    public void ConfigureAwaitFody_CustomWeavers_LeavesReferencesAndWarningsToProject()
+    public void DirectoryBuildProps_WithConfiguration_SetsCompilerDefaults()
     {
         using SdkRepository repository = new SdkRepository();
-        string project = repository.AddProject("Sample", "Library", SdkRepository.DefaultBody + """
-                                                                                                <PropertyGroup>
-                                                                                                  <EnableConfigureAwaitFody>true</EnableConfigureAwaitFody>
-                                                                                                  <WeaverConfiguration><Weavers><Other /></Weavers></WeaverConfiguration>
-                                                                                                </PropertyGroup>
-                                                                                                """);
+        repository.AddFile("Src/Directory.Build.props", """
+                                                        <Project>
+                                                          <PropertyGroup>
+                                                            <Configuration>Release</Configuration>
+                                                            <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+                                                          </PropertyGroup>
+                                                        </Project>
+                                                        """);
 
-        Evaluation result = repository.Evaluate(project, ["WeaverConfiguration", "NoWarn"], ["PackageReference"]);
-        Assert.Contains("<Other", result["WeaverConfiguration"], StringComparison.Ordinal);
-        Assert.DoesNotContain("CA2007", result["NoWarn"].Split(';'));
-        Assert.DoesNotContain("Fody", result.Identities("PackageReference"));
-        Assert.DoesNotContain("ConfigureAwait.Fody", result.Identities("PackageReference"));
+        string project = repository.AddProject("Sample", "Library");
+        Evaluation result = repository.Evaluate(project, ["CheckForOverflowUnderflow", "TreatWarningsAsErrors"]);
+
+        Assert.Equal("false", result["CheckForOverflowUnderflow"]);
+        Assert.Equal("true", result["TreatWarningsAsErrors"]);
     }
+
+    [Theory]
+    [InlineData("<IncludeVerify>true</IncludeVerify>", "OpenSource", null)]
+    [InlineData("<IncludeVerify>true</IncludeVerify><Verify_SponsorshipExemptionUntil>2027-02</Verify_SponsorshipExemptionUntil>", "OpenSource", "2027-02")]
+    [InlineData("", "", "")]
+    public void IncludeVerify_InTestProject_AddsSetupAndDefaultsToOpenSource(string setting, string exemption, string? month)
+    {
+        using SdkRepository repository = new SdkRepository();
+        string project = repository.AddProject("Sample.Tests", "Test", $"<PropertyGroup><TargetFramework>net10.0</TargetFramework>{setting}</PropertyGroup>");
+        Evaluation evaluation = repository.Evaluate(project, ["Verify_SponsorshipExemption", "Verify_SponsorshipExemptionUntil"], ["PackageReference", "Compile"], "-t:BeforeBuild");
+
+        bool enabled = setting.Length > 0;
+        Assert.Equal(enabled, evaluation.Identities("PackageReference").Contains("Verify.XunitV3", StringComparer.Ordinal));
+        Assert.Equal(enabled, evaluation.Identities("Compile").Any(file => file.EndsWith("VerifySetup.cs", StringComparison.Ordinal)));
+
+        Assert.Equal(exemption, evaluation["Verify_SponsorshipExemption"]);
+
+        if (month == null)
+        {
+            // The SDK's default exemption ends. Renew it in Core/Sdk.targets before Verify starts to warn.
+            string until = evaluation["Verify_SponsorshipExemptionUntil"];
+            Assert.Matches(@"\A[0-9]{4}-[0-9]{2}\z", until);
+            string now = DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            Assert.True(string.CompareOrdinal(until, now) >= 0, $"The default Verify sponsorship exemption ended in {until}.");
+        }
+        else
+            Assert.Equal(month, evaluation["Verify_SponsorshipExemptionUntil"]);
+    }
+
+    [Theory]
+    [InlineData("Library", "<IsPackable>false</IsPackable>", "false")]
+    [InlineData("Console", "<IsPackable>true</IsPackable>", "true")]
+    [InlineData("Console", "<PackAsTool>true</PackAsTool>", "true")]
+    [InlineData("Console", "<PackAsTool>true</PackAsTool><IsPackable>false</IsPackable>", "false")]
+    public void MinVer_WithPackagingOverride_FollowsIsPackable(string role, string setting, string expected)
+    {
+        using SdkRepository repository = new SdkRepository();
+        string project = repository.AddProject("Sample", role, SdkRepository.DefaultBody + $"<PropertyGroup>{setting}</PropertyGroup>");
+        Evaluation result = repository.Evaluate(project, ["IncludeMinVer", "IsPackable"], ["PackageReference"]);
+
+        Assert.Equal(expected, result["IsPackable"]);
+        Assert.Equal(expected, result["IncludeMinVer"]);
+        Assert.Equal(expected == "true", result.Identities("PackageReference").Contains("MinVer", StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("<TargetFramework>net10.0</TargetFramework>", false)]
+    [InlineData("<TargetFramework>netstandard2.0</TargetFramework>", true)]
+    [InlineData("<TargetFramework>netstandard2.0</TargetFramework><IncludePolyfill>true</IncludePolyfill>", false)]
+    [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>", true)]
+    [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>", true, "-p:TargetFramework=netstandard2.0")]
+    [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>", true, "-p:TargetFramework=net10.0")]
+    [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks><IncludePolyfill>true</IncludePolyfill>", false, "-p:TargetFramework=net10.0")]
+    public void NetStandard_WithoutPolyfill_SuppressesTheThrowHelperRules(string setting, bool suppressed, params string[] arguments)
+    {
+        using SdkRepository repository = new SdkRepository();
+        string project = repository.AddProject("Sample", "Library", $"<PropertyGroup>{setting}</PropertyGroup>");
+        string[] noWarn = repository.Evaluate(project, ["NoWarn"], null, arguments)["NoWarn"].Split(';');
+
+        foreach (string rule in (string[])["CA1510", "CA1511", "CA1512", "CA1513"])
+            Assert.Equal(suppressed, noWarn.Contains(rule));
+    }
+
+    [Theory]
+    [InlineData("Library")]
+    [InlineData("SourceGenerator")]
+    public void OptionalPackages_EnabledSeparately_AddOnlyTheirOwnPackage(string role)
+    {
+        using SdkRepository repository = new SdkRepository();
+        Assert.Empty(Packages("Plain", ""));
+        Assert.Equal(["Meziantou.Polyfill"], Packages("Polyfill", "<IncludePolyfill>true</IncludePolyfill>"));
+        Assert.Equal(["JetBrains.Annotations"], Packages("Annotations", "<IncludeJetBrainsAnnotations>true</IncludeJetBrainsAnnotations>"));
+
+        IEnumerable<string> Packages(string name, string settings)
+        {
+            string project = repository.AddProject(name, role, $"<PropertyGroup><TargetFramework>netstandard2.0</TargetFramework>{settings}</PropertyGroup>");
+            return repository.Evaluate(project, [], ["PackageReference"]).Identities("PackageReference")
+                             .Where(id => id is "Meziantou.Polyfill" or "JetBrains.Annotations");
+        }
+    }
+
+    [Fact]
+    public void SourceDirectoryBuildProps_WithRoleCondition_AppliesOnlyToThatRole()
+    {
+        using SdkRepository repository = new SdkRepository();
+        repository.AddFile("Src/Directory.Build.props", """
+                                                        <Project>
+                                                          <PropertyGroup><Authors>Repository</Authors></PropertyGroup>
+                                                          <PropertyGroup Condition="'$(SdkRole)' == 'Test'"><Company>TestsOnly</Company></PropertyGroup>
+                                                        </Project>
+                                                        """);
+
+        Evaluation test = repository.Evaluate(repository.AddProject("MyLibrary.Tests", "Test"), ["Company"]);
+        Evaluation library = repository.Evaluate(repository.AddProject("MyLibrary", "Library"), ["Authors", "Company", "RepositoryRoot"]);
+
+        Assert.Equal("TestsOnly", test["Company"]);
+        Assert.NotEqual("TestsOnly", library["Company"]);
+        Assert.Equal("Repository", library["Authors"]);
+        Assert.Equal(repository.Root, library["RepositoryRoot"].TrimEnd('/', '\\'));
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("<AllowUnsafeBlocks>true</AllowUnsafeBlocks>", true)]
+    public void UnsafeCode_AllowedOrNot_SuppressesS6640OnlyWhenAllowed(string setting, bool suppressed) => Assert.Equal(suppressed, NoWarn($"<TargetFramework>net10.0</TargetFramework>{setting}").Contains("S6640"));
 
     [Theory]
     [InlineData("""<PackageReference Include="Verify.XunitV3" Version="33.9.0" />""", "OpenSource")]
@@ -131,146 +271,6 @@ public sealed class SwitchTests
 
         Assert.Equal(exemption, evaluation["Verify_SponsorshipExemption"]);
         Assert.Equal(month, evaluation["Verify_SponsorshipExemptionUntil"]);
-    }
-
-    [Fact]
-    public void DirectoryBuildProps_WithConfiguration_SetsCompilerDefaults()
-    {
-        using SdkRepository repository = new SdkRepository();
-        repository.AddFile("Src/Directory.Build.props", """
-                                                        <Project>
-                                                          <PropertyGroup>
-                                                            <Configuration>Release</Configuration>
-                                                            <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
-                                                          </PropertyGroup>
-                                                        </Project>
-                                                        """);
-
-        string project = repository.AddProject("Sample", "Library");
-        Evaluation result = repository.Evaluate(project, ["CheckForOverflowUnderflow", "TreatWarningsAsErrors"]);
-
-        Assert.Equal("false", result["CheckForOverflowUnderflow"]);
-        Assert.Equal("true", result["TreatWarningsAsErrors"]);
-    }
-
-    [Theory]
-    [InlineData("<TargetFramework>net10.0</TargetFramework>", false)]
-    [InlineData("<TargetFramework>netstandard2.0</TargetFramework>", true)]
-    [InlineData("<TargetFramework>netstandard2.0</TargetFramework><IncludePolyfill>true</IncludePolyfill>", false)]
-    [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>", true)]
-    [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>", true, "-p:TargetFramework=netstandard2.0")]
-    [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks>", true, "-p:TargetFramework=net10.0")]
-    [InlineData("<TargetFrameworks>net10.0;netstandard2.0</TargetFrameworks><IncludePolyfill>true</IncludePolyfill>", false, "-p:TargetFramework=net10.0")]
-    public void NetStandard_WithoutPolyfill_SuppressesTheThrowHelperRules(string setting, bool suppressed, params string[] arguments)
-    {
-        using SdkRepository repository = new SdkRepository();
-        string project = repository.AddProject("Sample", "Library", $"<PropertyGroup>{setting}</PropertyGroup>");
-        string[] noWarn = repository.Evaluate(project, ["NoWarn"], null, arguments)["NoWarn"].Split(';');
-
-        foreach (string rule in (string[])["CA1510", "CA1511", "CA1512", "CA1513"])
-            Assert.Equal(suppressed, noWarn.Contains(rule));
-    }
-
-    [Theory]
-    [InlineData("Library")]
-    [InlineData("SourceGenerator")]
-    public void OptionalPackages_EnabledSeparately_AddOnlyTheirOwnPackage(string role)
-    {
-        using SdkRepository repository = new SdkRepository();
-        Assert.Empty(Packages("Plain", ""));
-        Assert.Equal(["Meziantou.Polyfill"], Packages("Polyfill", "<IncludePolyfill>true</IncludePolyfill>"));
-        Assert.Equal(["JetBrains.Annotations"], Packages("Annotations", "<IncludeJetBrainsAnnotations>true</IncludeJetBrainsAnnotations>"));
-
-        IEnumerable<string> Packages(string name, string settings)
-        {
-            string project = repository.AddProject(name, role, $"<PropertyGroup><TargetFramework>netstandard2.0</TargetFramework>{settings}</PropertyGroup>");
-            return repository.Evaluate(project, [], ["PackageReference"]).Identities("PackageReference")
-                             .Where(id => id is "Meziantou.Polyfill" or "JetBrains.Annotations");
-        }
-    }
-
-    [Theory]
-    [InlineData("Release", null, "true", "true")]
-    [InlineData("Debug", "Release", "false", "true")]
-    [InlineData("Custom", null, "true", "")]
-    public void BuildDefaults_ConfigurationSetByProject_UseEarlyValueForOverflowAndFinalForSourcePaths(string configuration, string? commandLine, string overflow, string sourcePaths)
-    {
-        using SdkRepository repository = new SdkRepository();
-        string project = repository.AddProject("Sample", "Library", SdkRepository.DefaultBody + $"<PropertyGroup><Configuration>{configuration}</Configuration></PropertyGroup>");
-        string[] args = commandLine == null ? ["-p:ContinuousIntegrationBuild=false"] : ["-p:ContinuousIntegrationBuild=false", "-p:Configuration=" + commandLine];
-        Evaluation result = repository.Evaluate(project, ["CheckForOverflowUnderflow", "DeterministicSourcePaths"], null, args);
-
-        Assert.Equal(overflow, result["CheckForOverflowUnderflow"]);
-        Assert.Equal(sourcePaths, result["DeterministicSourcePaths"]);
-    }
-
-    [Theory]
-    [InlineData("Library", "<IsPackable>false</IsPackable>", "false")]
-    [InlineData("Console", "<IsPackable>true</IsPackable>", "true")]
-    [InlineData("Console", "<PackAsTool>true</PackAsTool>", "true")]
-    [InlineData("Console", "<PackAsTool>true</PackAsTool><IsPackable>false</IsPackable>", "false")]
-    public void MinVer_WithPackagingOverride_FollowsIsPackable(string role, string setting, string expected)
-    {
-        using SdkRepository repository = new SdkRepository();
-        string project = repository.AddProject("Sample", role, SdkRepository.DefaultBody + $"<PropertyGroup>{setting}</PropertyGroup>");
-        Evaluation result = repository.Evaluate(project, ["IncludeMinVer", "IsPackable"], ["PackageReference"]);
-
-        Assert.Equal(expected, result["IsPackable"]);
-        Assert.Equal(expected, result["IncludeMinVer"]);
-        Assert.Equal(expected == "true", result.Identities("PackageReference").Contains("MinVer", StringComparer.Ordinal));
-    }
-
-    [Fact]
-    public void SourceDirectoryBuildProps_WithRoleCondition_AppliesOnlyToThatRole()
-    {
-        using SdkRepository repository = new SdkRepository();
-        repository.AddFile("Src/Directory.Build.props", """
-                                                        <Project>
-                                                          <PropertyGroup><Authors>Repository</Authors></PropertyGroup>
-                                                          <PropertyGroup Condition="'$(SdkRole)' == 'Test'"><Company>TestsOnly</Company></PropertyGroup>
-                                                        </Project>
-                                                        """);
-
-        Evaluation test = repository.Evaluate(repository.AddProject("MyLibrary.Tests", "Test"), ["Company"]);
-        Evaluation library = repository.Evaluate(repository.AddProject("MyLibrary", "Library"), ["Authors", "Company", "RepositoryRoot"]);
-
-        Assert.Equal("TestsOnly", test["Company"]);
-        Assert.NotEqual("TestsOnly", library["Company"]);
-        Assert.Equal("Repository", library["Authors"]);
-        Assert.Equal(repository.Root, library["RepositoryRoot"].TrimEnd('/', '\\'));
-    }
-
-    [Theory]
-    [InlineData("", false)]
-    [InlineData("<AllowUnsafeBlocks>true</AllowUnsafeBlocks>", true)]
-    public void UnsafeCode_AllowedOrNot_SuppressesS6640OnlyWhenAllowed(string setting, bool suppressed) => Assert.Equal(suppressed, NoWarn($"<TargetFramework>net10.0</TargetFramework>{setting}").Contains("S6640"));
-
-    [Theory]
-    [InlineData("<IncludeVerify>true</IncludeVerify>", "OpenSource", null)]
-    [InlineData("<IncludeVerify>true</IncludeVerify><Verify_SponsorshipExemptionUntil>2027-02</Verify_SponsorshipExemptionUntil>", "OpenSource", "2027-02")]
-    [InlineData("", "", "")]
-    public void IncludeVerify_InTestProject_AddsSetupAndDefaultsToOpenSource(string setting, string exemption, string? month)
-    {
-        using SdkRepository repository = new SdkRepository();
-        string project = repository.AddProject("Sample.Tests", "Test", $"<PropertyGroup><TargetFramework>net10.0</TargetFramework>{setting}</PropertyGroup>");
-        Evaluation evaluation = repository.Evaluate(project, ["Verify_SponsorshipExemption", "Verify_SponsorshipExemptionUntil"], ["PackageReference", "Compile"], "-t:BeforeBuild");
-
-        bool enabled = setting.Length > 0;
-        Assert.Equal(enabled, evaluation.Identities("PackageReference").Contains("Verify.XunitV3", StringComparer.Ordinal));
-        Assert.Equal(enabled, evaluation.Identities("Compile").Any(file => file.EndsWith("VerifySetup.cs", StringComparison.Ordinal)));
-
-        Assert.Equal(exemption, evaluation["Verify_SponsorshipExemption"]);
-
-        if (month == null)
-        {
-            // The SDK's default exemption ends. Renew it in Core/Sdk.targets before Verify starts to warn.
-            string until = evaluation["Verify_SponsorshipExemptionUntil"];
-            Assert.Matches(@"\A[0-9]{4}-[0-9]{2}\z", until);
-            string now = DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-            Assert.True(string.CompareOrdinal(until, now) >= 0, $"The default Verify sponsorship exemption ended in {until}.");
-        }
-        else
-            Assert.Equal(month, evaluation["Verify_SponsorshipExemptionUntil"]);
     }
 
     private static string[] NoWarn(string body)

@@ -21,20 +21,6 @@ public sealed class SourceGeneratorTests
     }
 
     [Fact]
-    public void SuppressDependencies_DevelopmentDependencyDisabled_IsFalseUnlessOverridden()
-    {
-        using SdkRepository repository = new SdkRepository();
-        string generator = repository.AddProject("Sample", "SourceGenerator", "<PropertyGroup><DevelopmentDependency>false</DevelopmentDependency></PropertyGroup>");
-        Evaluation result = repository.Evaluate(generator, ["SuppressDependenciesWhenPacking", "IncludeBuildOutput"]);
-
-        Assert.Equal("false", result["SuppressDependenciesWhenPacking"]);
-        Assert.Equal("false", result["IncludeBuildOutput"]);
-
-        Evaluation overridden = repository.Evaluate(generator, ["SuppressDependenciesWhenPacking"], null, "-p:SuppressDependenciesWhenPacking=true");
-        Assert.Equal("true", overridden["SuppressDependenciesWhenPacking"]);
-    }
-
-    [Fact]
     public void IncludeAnalyzers_Disabled_KeepsCompilerReference()
     {
         using SdkRepository repository = new SdkRepository();
@@ -45,6 +31,26 @@ public sealed class SourceGeneratorTests
         Assert.Contains(Compiler, result.Identities("PackageReference"));
         Assert.DoesNotContain(Analyzer, result.Identities("PackageReference"));
         Assert.DoesNotContain("Meziantou.Analyzer", result.Identities("PackageReference"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Pack_WithOrWithoutPdb_IncludesGeneratorAndAdjacentPdb(bool symbols)
+    {
+        using SdkRepository repository = new SdkRepository();
+        string generator = repository.AddProject("Sample", "SourceGenerator", "");
+        string assembly = repository.Evaluate(generator, ["TargetPath"])["TargetPath"];
+        Directory.CreateDirectory(Path.GetDirectoryName(assembly)!);
+        File.WriteAllText(assembly, "");
+        if (symbols)
+            File.WriteAllText(Path.ChangeExtension(assembly, ".pdb"), "");
+
+        Evaluation result = repository.Evaluate(generator, [], ["None"], "-t:_GenboxPackSourceGenerator");
+        string[] files = result.Items["None"].Where(item => item.GetValueOrDefault("PackagePath") == "analyzers/dotnet/cs")
+                               .Select(item => item["FullPath"]).ToArray();
+
+        Assert.Equal(symbols ? [assembly, Path.ChangeExtension(assembly, ".pdb")] : new[] { assembly }, files);
     }
 
     [Fact]
@@ -71,44 +77,6 @@ public sealed class SourceGeneratorTests
     }
 
     [Fact]
-    public void TestProject_ExplicitAnalyzerReference_CanAlsoReferenceGeneratorAssembly()
-    {
-        using SdkRepository repository = new SdkRepository();
-        string generator = repository.AddProject("Sample", "SourceGenerator", "");
-        string consumer = repository.AddProject("Sample.Tests", "Test", SdkRepository.DefaultBody + """
-                                                                                                    <ItemGroup>
-                                                                                                      <ProjectReference Include="../Sample/./Sample.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
-                                                                                                    </ItemGroup>
-                                                                                                    """);
-
-        Evaluation result = repository.Evaluate(consumer, [], ["ProjectReference"]);
-
-        IReadOnlyDictionary<string, string> reference = Assert.Single(result.Items["ProjectReference"]);
-        Assert.Equal(generator, reference["FullPath"]);
-        Assert.Equal("true", reference["ReferenceOutputAssembly"]);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Pack_WithOrWithoutPdb_IncludesGeneratorAndAdjacentPdb(bool symbols)
-    {
-        using SdkRepository repository = new SdkRepository();
-        string generator = repository.AddProject("Sample", "SourceGenerator", "");
-        string assembly = repository.Evaluate(generator, ["TargetPath"])["TargetPath"];
-        Directory.CreateDirectory(Path.GetDirectoryName(assembly)!);
-        File.WriteAllText(assembly, "");
-        if (symbols)
-            File.WriteAllText(Path.ChangeExtension(assembly, ".pdb"), "");
-
-        Evaluation result = repository.Evaluate(generator, [], ["None"], "-t:_GenboxPackSourceGenerator");
-        string[] files = result.Items["None"].Where(item => item.GetValueOrDefault("PackagePath") == "analyzers/dotnet/cs")
-                               .Select(item => item["FullPath"]).ToArray();
-
-        Assert.Equal(symbols ? [assembly, Path.ChangeExtension(assembly, ".pdb")] : new[] { assembly }, files);
-    }
-
-    [Fact]
     public void SourceGenerator_WithRepositorySettings_UsesCompilerVersionAndDisablesPackaging()
     {
         using SdkRepository repository = new SdkRepository();
@@ -132,5 +100,37 @@ public sealed class SourceGeneratorTests
         Assert.Equal("false", result["EnforceExtendedAnalyzerRules"]);
         Assert.DoesNotContain("MinVer", result.Identities("PackageReference"));
         Assert.Equal("4.12.0", Assert.Single(result.Items["PackageReference"], item => item["Identity"] == Compiler)["Version"]);
+    }
+
+    [Fact]
+    public void SuppressDependencies_DevelopmentDependencyDisabled_IsFalseUnlessOverridden()
+    {
+        using SdkRepository repository = new SdkRepository();
+        string generator = repository.AddProject("Sample", "SourceGenerator", "<PropertyGroup><DevelopmentDependency>false</DevelopmentDependency></PropertyGroup>");
+        Evaluation result = repository.Evaluate(generator, ["SuppressDependenciesWhenPacking", "IncludeBuildOutput"]);
+
+        Assert.Equal("false", result["SuppressDependenciesWhenPacking"]);
+        Assert.Equal("false", result["IncludeBuildOutput"]);
+
+        Evaluation overridden = repository.Evaluate(generator, ["SuppressDependenciesWhenPacking"], null, "-p:SuppressDependenciesWhenPacking=true");
+        Assert.Equal("true", overridden["SuppressDependenciesWhenPacking"]);
+    }
+
+    [Fact]
+    public void TestProject_ExplicitAnalyzerReference_CanAlsoReferenceGeneratorAssembly()
+    {
+        using SdkRepository repository = new SdkRepository();
+        string generator = repository.AddProject("Sample", "SourceGenerator", "");
+        string consumer = repository.AddProject("Sample.Tests", "Test", SdkRepository.DefaultBody + """
+                                                                                                    <ItemGroup>
+                                                                                                      <ProjectReference Include="../Sample/./Sample.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
+                                                                                                    </ItemGroup>
+                                                                                                    """);
+
+        Evaluation result = repository.Evaluate(consumer, [], ["ProjectReference"]);
+
+        IReadOnlyDictionary<string, string> reference = Assert.Single(result.Items["ProjectReference"]);
+        Assert.Equal(generator, reference["FullPath"]);
+        Assert.Equal("true", reference["ReferenceOutputAssembly"]);
     }
 }
