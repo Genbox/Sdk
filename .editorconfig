@@ -82,6 +82,10 @@ end_of_line = crlf
 [*.{md,markdown,csv,tsv}]
 trim_trailing_whitespace = false
 
+# Nested items line up with the text of the bullet above them.
+[*.{md,markdown}]
+indent_size = 2
+
 [**/{bin,obj}/**]
 generated_code = true
 
