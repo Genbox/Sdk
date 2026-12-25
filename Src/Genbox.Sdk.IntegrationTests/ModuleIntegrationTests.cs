@@ -224,7 +224,7 @@ public sealed class ModuleIntegrationTests : IDisposable
             Assert.False(Directory.Exists(session.Packages));
             Assert.Empty(Directory.GetDirectories(session.Output, ".pack"));
 
-            string report = session.Summary.Render(session.Action, session.Plan.Stages, 0);
+            string report = session.Summary.Render("pack", session.Plan.Stages, 0);
             long size = new FileInfo(Path.Combine(output, "packages", "Test.Module.1.2.3-alpha05.nupkg")).Length;
             Assert.Contains($"| Test.Module | 1.2.3-alpha05 | alpha05 | 1 | {size} | manifest, import, exports, smoke test | No (prerelease) |", report, StringComparison.Ordinal);
             Assert.Contains("| Second.Module | 1.2.3-alpha05 | alpha05 | 1 | ", report, StringComparison.Ordinal);

@@ -113,7 +113,7 @@ public sealed class PackageTests : IDisposable
         AddPackage("Corp.Generator", asset: "analyzers/dotnet/cs/Generator.dll");
         using BuildSession session = PackSession(policy);
         Collect(session);
-        string report = session.Summary.Render(session.Action, session.Plan.Stages, 0);
+        string report = session.Summary.Render("pack", session.Plan.Stages, 0);
         Assert.Contains("## NuGet packages", report, StringComparison.Ordinal);
         Assert.DoesNotContain(PackageValidation.Common.Description, report, StringComparison.Ordinal);
         long size = new FileInfo(Path.Combine(session.Packages, "Corp.Generator.1.2.3.nupkg")).Length;

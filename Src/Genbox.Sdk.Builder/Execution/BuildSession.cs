@@ -36,7 +36,6 @@ internal sealed class BuildSession : IDisposable
     public GitRepository Git { get; }
     public PowerShell PowerShell { get; }
     public BuildSummary Summary { get; }
-    public string Action => Options.Command.Name();
     public string Root { get; }
     public string Output { get; }
     public string Configuration => Options.Configuration;

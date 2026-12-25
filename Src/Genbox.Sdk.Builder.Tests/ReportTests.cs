@@ -94,7 +94,7 @@ public sealed class ReportTests
         using BuildSession session = directory.Session("test");
 
         Assert.Throws<InvalidOperationException>(() => TestReport.Write(session, true));
-        Assert.Contains("Tests/Tests.csproj | No test report |", session.Summary.Render(session.Action, session.Plan.Stages, 0), StringComparison.Ordinal);
+        Assert.Contains("Tests/Tests.csproj | No test report |", session.Summary.Render("test", session.Plan.Stages, 0), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public sealed class ReportTests
         File.WriteAllText(Path.Combine(results.FullName, "b.trx"), """<TestRun><ResultSummary outcome="Completed" /></TestRun>""");
 
         Assert.Throws<InvalidOperationException>(() => TestReport.Write(session, true));
-        string report = session.Summary.Render(session.Action, session.Plan.Stages, 1);
+        string report = session.Summary.Render("test", session.Plan.Stages, 1);
         Assert.Contains("Unreadable report: a.trx", report, StringComparison.Ordinal);
         Assert.Contains("Tests.csproj (b) | Completed", report, StringComparison.Ordinal);
     }
