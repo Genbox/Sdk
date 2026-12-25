@@ -22,7 +22,7 @@ internal sealed class PowerShellModuleService(BuildSession run)
                                              }
                                              """;
 
-    public static string? CheckPowerShell(ProcessRunner process, string directory, string executable)
+    public static string? CheckPowerShell(IProcessRunner process, string directory, string executable)
     {
         string found = process.Capture(executable, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", RequirementsProbe], directory);
         return found.Length == 0 ? null : $"pwsh is {found}. PowerShell modules need PSResourceGet 1.1 or later. Use PowerShell 7.5 or later, or run Install-PSResource Microsoft.PowerShell.PSResourceGet.";

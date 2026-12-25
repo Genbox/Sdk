@@ -1,5 +1,6 @@
 using Genbox.Sdk.Builder.Configuration;
 using Genbox.Sdk.Builder.Execution;
+using Genbox.Sdk.Builder.Infrastructure;
 using Genbox.Sdk.Tests;
 
 namespace Genbox.Sdk.Builder.Tests;
@@ -20,4 +21,9 @@ internal static class TestSessions
     public static BuildSession Session(this TestDirectory directory, params string[] args) => directory.Session(Defaults, args);
 
     public static BuildSession Session(this TestDirectory directory, BuildStep[] settings, params string[] args) => new BuildSession(directory.Root, settings, CommandLine.Parse(args));
+
+    // A session that records its commands in the runner.
+    public static BuildSession Session(this TestDirectory directory, IProcessRunner runner, params string[] args) => directory.Session(runner, Defaults, args);
+
+    public static BuildSession Session(this TestDirectory directory, IProcessRunner runner, BuildStep[] settings, params string[] args) => new BuildSession(directory.Root, settings, CommandLine.Parse(args), process: runner);
 }

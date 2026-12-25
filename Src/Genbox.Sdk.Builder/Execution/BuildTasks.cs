@@ -1,4 +1,5 @@
 using Genbox.Sdk.Builder.Actions;
+using Genbox.Sdk.Builder.Configuration;
 using Genbox.Sdk.Builder.Packaging;
 using Genbox.Sdk.Builder.Reporting;
 
@@ -20,7 +21,7 @@ internal static class BuildTasks
                 session.Prepare();
                 break;
             case BuildStage.Build:
-                session.DotNet.BuildSolutions();
+                BuildSolutions(session);
                 break;
             case BuildStage.Test:
                 ExecuteTest(session);
@@ -36,13 +37,25 @@ internal static class BuildTasks
         }
     }
 
+    internal static void BuildSolutions(BuildSession session)
+    {
+        foreach (ResolvedAction<Solution> solution in session.Plan.Solutions)
+            session.DotNet.Build(solution.Path);
+    }
+
+    internal static void TestAll(BuildSession session)
+    {
+        foreach (ResolvedAction<Test> test in session.Plan.Tests)
+            session.DotNet.Test(test.Path, session.ResultsDirectory(test));
+    }
+
     private static void ExecuteTest(BuildSession session)
     {
         bool passed = false;
 
         try
         {
-            session.DotNet.TestAll();
+            TestAll(session);
             passed = true;
         }
         finally

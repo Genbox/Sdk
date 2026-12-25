@@ -1,27 +1,20 @@
 using System.Text.Json;
 using Genbox.Sdk.Builder.Configuration;
-using Genbox.Sdk.Builder.Execution;
 
 namespace Genbox.Sdk.Builder.Infrastructure;
 
-internal sealed class DotNetService(BuildSession run, Action<IReadOnlyList<string>>? execute = null, Func<IReadOnlyList<string>, string>? capture = null)
+// The dotnet commands of one run. Later commands reuse the projects that the run has already built.
+internal sealed class DotNetService(IProcessRunner process, CommandLine options, string root, string output)
 {
+    private static readonly string[] ReuseBuild = ["--no-build", "--no-restore"];
     private readonly HashSet<BuildRequest> _built = [];
-    private readonly Func<IReadOnlyList<string>, string> _capture = capture ?? (arguments => run.Process.Capture("dotnet", arguments, run.Root));
-    private readonly Action<IReadOnlyList<string>> _dotnet = execute ?? (arguments => run.Process.Run("dotnet", arguments, run.Root));
+    private readonly bool _cleanFirstBuild = options.ValidateRelease || CiEnvironment.IsCi(options.ContinuousIntegration);
     private int _logNumber;
-    public IReadOnlyDictionary<string, string> MSBuildProperties { get; } = BuildProperties(run);
+
+    public IReadOnlyDictionary<string, string> MSBuildProperties { get; } = BuildProperties(options);
     private string[] PropertyArguments => field ??= MSBuildProperties.Select(property => Property(property.Key, property.Value)).ToArray();
 
-    private bool NeedsCleanBuild => _built.Count == 0 && (run.IsCi || run.ReleaseValidation);
-
-    public IEnumerable<string> BuildOptions(string? framework = null) => ["--configuration", run.Configuration, .. framework == null ? [] : (string[])["--framework", framework], .. PropertyArguments];
-
-    public void BuildSolutions()
-    {
-        foreach (ResolvedAction<Solution> solution in run.Plan.Solutions)
-            Build(solution.Path);
-    }
+    private bool NeedsCleanBuild => _cleanFirstBuild && _built.Count == 0;
 
     public void Build(string project, string? framework = null)
     {
@@ -29,48 +22,36 @@ internal sealed class DotNetService(BuildSession run, Action<IReadOnlyList<strin
         if (_built.Contains(request))
             return;
 
-        List<string> arguments = ["build", project, .. BuildOptions(framework)];
-
-        if (NeedsCleanBuild)
-            arguments.Add("--no-incremental");
-
-        arguments.AddRange(BinaryLog(project, framework ?? "build"));
-        _dotnet(arguments);
+        string[] clean = NeedsCleanBuild ? ["--no-incremental"] : [];
+        Execute(["build", project, .. BuildOptions(framework), .. clean, .. BinaryLog(project, framework ?? "build")]);
         _built.Add(request);
     }
 
     // The arguments are those of Microsoft Testing Platform, which global.json selects.
-    public void TestAll()
+    public void Test(string project, string results)
     {
-        string[] coverage = run.Options.Coverage ? ["--coverage", "--coverage-output-format", "cobertura"] : [];
+        string[] coverage = options.Coverage ? ["--coverage", "--coverage-output-format", "cobertura"] : [];
+        Execute(["test", "--project", project, .. BuildInsideCommand(project, "test"), .. BuildOptions(), "--results-directory", results, "--report-trx", .. coverage]);
+    }
 
-        foreach (ResolvedAction<Test> action in run.Plan.Tests)
-        {
-            // A standalone CI run needs a clean first build. Subsequent projects can build during test.
-            bool separateBuild = NeedsCleanBuild;
-            if (separateBuild)
-                Build(action.Path);
+    public void Run(string project, bool buildFirst, IEnumerable<string> arguments)
+    {
+        if (buildFirst)
+            Build(project);
 
-            string[] options = separateBuild ? ["--no-build", "--no-restore"] : BinaryLog(action.Path, "test");
-            string output = run.ResultsDirectory(action);
-            _dotnet(["test", "--project", action.Path, .. options, .. BuildOptions(), "--results-directory", output, "--report-trx", .. coverage]);
-        }
+        process.Run("dotnet", ["run", "--project", project, .. BuildInsideCommand(project, "run"), .. BuildOptions(), "--", .. arguments], Path.GetDirectoryName(project)!);
     }
 
     // For a solution, MSBuild selects the projects for both build and pack using the same configuration.
-    public void Pack(string solution, string output) => _dotnet(["pack", solution, "--no-build", "--no-restore", .. BuildOptions(), "--output", output, .. BinaryLog(solution, "pack"), Property("_GenboxRecordAssets", "true")]);
+    public void Pack(string solution, string destination) => Execute(["pack", solution, .. ReuseBuild, .. BuildOptions(), "--output", destination, .. BinaryLog(solution, "pack"), Property("_GenboxRecordAssets", "true")]);
 
-    public (string TargetFileName, string PackageId) Publish(string project, string? framework, string output)
+    public (string TargetFileName, string PackageId) Publish(string project, string? framework, string destination)
     {
-        BuildRequest request = new BuildRequest(project, framework);
-        if (NeedsCleanBuild)
-            Build(project, framework);
-
-        string[] options = _built.Contains(request) ? ["--no-build", "--no-restore"] : [];
+        string[] reuse = PrepareBuild(project, framework) ? ReuseBuild : [];
 
         // MSBuild returns JSON only for two or more properties.
-        string json = _capture(["publish", project, .. options, .. BuildOptions(framework), "--output", output, .. BinaryLog(project, "publish"), "-getProperty:TargetFileName,PackageId"]);
-        _built.Add(request);
+        string json = process.Capture("dotnet", ["publish", project, .. reuse, .. BuildOptions(framework), "--output", destination, .. BinaryLog(project, "publish"), "-getProperty:TargetFileName,PackageId"], root);
+        _built.Add(new BuildRequest(project, framework));
 
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement properties = document.RootElement.GetProperty("Properties");
@@ -84,12 +65,28 @@ internal sealed class DotNetService(BuildSession run, Action<IReadOnlyList<strin
         return $"--property:{name}={escaped}";
     }
 
-    public string[] BinaryLog(string project, string step)
+    private void Execute(IEnumerable<string> arguments) => process.Run("dotnet", arguments, root);
+
+    // A command builds its own project and logs that build, unless the run already has a build to reuse.
+    private string[] BuildInsideCommand(string project, string step) => PrepareBuild(project, null) ? ReuseBuild : BinaryLog(project, step);
+
+    // Returns whether the run has built the project. Only the build command supports the clean first build of a CI or release run.
+    private bool PrepareBuild(string project, string? framework)
     {
-        if (!run.Options.Binlog)
+        if (NeedsCleanBuild)
+            Build(project, framework);
+
+        return _built.Contains(new BuildRequest(project, framework));
+    }
+
+    private IEnumerable<string> BuildOptions(string? framework = null) => ["--configuration", options.Configuration, .. framework == null ? [] : (string[])["--framework", framework], .. PropertyArguments];
+
+    private string[] BinaryLog(string project, string step)
+    {
+        if (!options.Binlog)
             return [];
 
-        string directory = Path.Combine(run.Output, "logs");
+        string directory = Path.Combine(output, "logs");
         Directory.CreateDirectory(directory);
 
         // Projects in different directories and builds for different frameworks can share a filename.
@@ -97,13 +94,13 @@ internal sealed class DotNetService(BuildSession run, Action<IReadOnlyList<strin
         return ["-bl:" + Path.Combine(directory, $"{_logNumber:D3}-{Path.GetFileName(project)}-{step}.binlog")];
     }
 
-    private static Dictionary<string, string> BuildProperties(BuildSession run)
+    private static Dictionary<string, string> BuildProperties(CommandLine options)
     {
-        Dictionary<string, string> properties = new Dictionary<string, string>(run.Options.Properties, StringComparer.OrdinalIgnoreCase);
-        if (run.IsCi)
+        Dictionary<string, string> properties = new Dictionary<string, string>(options.Properties, StringComparer.OrdinalIgnoreCase);
+        if (CiEnvironment.IsCi(options.ContinuousIntegration))
             properties.TryAdd("RestoreLockedMode", "true");
 
-        if (run.Options.ContinuousIntegration)
+        if (options.ContinuousIntegration)
             properties.TryAdd("ContinuousIntegrationBuild", "true");
 
         return properties;

@@ -9,7 +9,7 @@ internal sealed class BuildSession : IDisposable
 {
     private readonly Stack<FileStream> _locks = new Stack<FileStream>();
 
-    public BuildSession(string directory, IReadOnlyList<BuildStep> actions, CommandLine options, BuildSummary? summary = null)
+    public BuildSession(string directory, IReadOnlyList<BuildStep> actions, CommandLine options, BuildSummary? summary = null, IProcessRunner? process = null)
     {
         Options = options;
         Root = directory;
@@ -22,14 +22,17 @@ internal sealed class BuildSession : IDisposable
 
         Plan = ExecutionPlan.Create(directory, actions, options);
         Summary = summary ?? new BuildSummary();
+        Process = process ?? new ProcessRunner(Summary.ObserveDiagnostic);
+        Git = new GitRepository(Process, Root);
+        DotNet = new DotNetService(Process, options, Root, Output);
         PowerShellPath = Plan.Modules.Count > 0 ? BuildFiles.FindCommand("pwsh") : null;
     }
 
     public CommandLine Options { get; }
     public ExecutionPlan Plan { get; }
-    public DotNetService DotNet => field ??= new DotNetService(this);
-    public ProcessRunner Process => field ??= new ProcessRunner(Summary.ObserveDiagnostic);
-    public GitRepository Git => field ??= new GitRepository(Process, Root);
+    public DotNetService DotNet { get; }
+    public IProcessRunner Process { get; }
+    public GitRepository Git { get; }
     public BuildSummary Summary { get; }
     public string Action => Options.Command.Name();
     public string Root { get; }
@@ -39,7 +42,7 @@ internal sealed class BuildSession : IDisposable
     public string? PowerShellPath { get; }
     public string PowerShellModules => Path.Combine(Output, "powershell");
     public string TestResults => Path.Combine(Output, "TestResults");
-    public bool IsCi => CiEnvironment.IsCi(Options.ContinuousIntegration, CiEnvironment.GitHubActions, CiEnvironment.Ci);
+    public bool IsCi => CiEnvironment.IsCi(Options.ContinuousIntegration);
     public bool ReleaseValidation => Options.ValidateRelease;
     public bool ChecksPushedSources => ReleaseValidation && Plan.Packages.Values.Any(entry => entry.Package.Validation.ValidatesSourceLink);
 
