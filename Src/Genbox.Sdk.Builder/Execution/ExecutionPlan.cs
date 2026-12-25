@@ -4,7 +4,6 @@ using Genbox.Sdk.Builder.Configuration;
 namespace Genbox.Sdk.Builder.Execution;
 
 internal sealed record ExecutionPlan(
-    IReadOnlyList<BuildStage> Stages,
     IReadOnlyList<ResolvedAction<Solution>> Solutions,
     IReadOnlyList<ResolvedAction<Solution>> PackageSolutions,
     IReadOnlyDictionary<string, PackageDeclaration> Packages,
@@ -15,6 +14,14 @@ internal sealed record ExecutionPlan(
     private static readonly IReadOnlyDictionary<string, PackageDeclaration> EmptyPackages = ReadOnlyDictionary<string, PackageDeclaration>.Empty;
 
     public bool RunsTests => Tests.Count > 0;
+    public IReadOnlyList<BuildStage> Stages { get; } =
+    [
+        BuildStage.Prepare,
+        .. Stage(BuildStage.Build, Solutions.Count > 0),
+        .. Stage(BuildStage.Test, Tests.Count > 0),
+        .. Stage(BuildStage.Pack, PackageSolutions.Count > 0 || Modules.Count > 0),
+        .. Stage(BuildStage.Benchmark, Benchmarks.Count > 0)
+    ];
 
     public static ExecutionPlan Create(string directory, IReadOnlyList<BuildStep> actions, CommandLine options)
     {
@@ -34,15 +41,17 @@ internal sealed record ExecutionPlan(
         };
 
         BuildConfiguration config = BuildConfiguration.Create(directory, actions, options.Group, Uses);
-        bool Matches(ResolvedAction action) => options.Name == null || action.Id.Equals(options.Name, StringComparison.OrdinalIgnoreCase);
-        T[] Select<T>(bool all = false) where T : ResolvedAction => config.Actions.OfType<T>().Where(action => all || Matches(action)).ToArray();
+        bool HasName(ResolvedAction action) => options.Name == null || action.Id.Equals(options.Name, StringComparison.OrdinalIgnoreCase);
 
-        // A named pack keeps every default prerequisite. A named test runs just that project.
-        ResolvedAction<Solution>[] solutions = Select<ResolvedAction<Solution>>(packs);
-        ResolvedAction<Test>[] tests = Select<ResolvedAction<Test>>(packs);
+        // A named pack still builds and tests everything first. A named test runs just that project.
+        bool IsPackPrerequisite(ResolvedAction action) => packs && action is ResolvedAction<Solution> or ResolvedAction<Test>;
+        T[] Select<T>() where T : ResolvedAction => config.Actions.OfType<T>().Where(action => HasName(action) || IsPackPrerequisite(action)).ToArray();
+
+        ResolvedAction<Solution>[] solutions = Select<ResolvedAction<Solution>>();
+        ResolvedAction<Test>[] tests = Select<ResolvedAction<Test>>();
         ResolvedAction<Benchmark>[] benchmarks = Select<ResolvedAction<Benchmark>>();
         ResolvedModule[] modules = Select<ResolvedModule>();
-        ResolvedAction<Solution>[] producers = packs ? Select<ResolvedAction<Solution>>().Where(action => action.Step.Packages.Count > 0).ToArray() : [];
+        ResolvedAction<Solution>[] producers = packs ? solutions.Where(action => action.Step.Packages.Count > 0 && HasName(action)).ToArray() : [];
 
         IReadOnlyDictionary<string, PackageDeclaration> packages = packs
             ? config.IndexPackages().Where(entry => producers.Contains(entry.Value.Solution)).ToDictionary(StringComparer.OrdinalIgnoreCase)
@@ -60,19 +69,8 @@ internal sealed record ExecutionPlan(
         if (options.Coverage && tests.Length == 0)
             throw new InvalidOperationException("--coverage requires at least one selected test project.");
 
-        List<BuildStage> stages = [BuildStage.Prepare];
-        if (solutions.Length > 0)
-            stages.Add(BuildStage.Build);
-
-        if (tests.Length > 0)
-            stages.Add(BuildStage.Test);
-
-        if (packs)
-            stages.Add(BuildStage.Pack);
-
-        if (benchmarks.Length > 0)
-            stages.Add(BuildStage.Benchmark);
-
-        return new ExecutionPlan(stages, solutions, producers, packages, tests, benchmarks, modules);
+        return new ExecutionPlan(solutions, producers, packages, tests, benchmarks, modules);
     }
+
+    private static BuildStage[] Stage(BuildStage stage, bool planned) => planned ? [stage] : [];
 }
