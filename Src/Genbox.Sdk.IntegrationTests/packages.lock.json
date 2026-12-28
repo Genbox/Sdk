@@ -10,9 +10,9 @@
       },
       "Meziantou.Analyzer": {
         "type": "Direct",
-        "requested": "[3.0.362, )",
-        "resolved": "3.0.362",
-        "contentHash": "/HeB5mHXr5oL0TjU/96jCDMh7KDNrmxJQbSSeActdpv+4wK6NfB+HPwEXPAr5fG44V/3BYm3VdjTJXYPwvyORQ=="
+        "requested": "[3.0.365, )",
+        "resolved": "3.0.365",
+        "contentHash": "E/jzsj29ebSvdGfuj+OmLXlTPhnYFqKpXAQp+xfbkhcYyOHb1RNsqJysFUFGw5amJiFkxO5boE94WU9Mi8wI9w=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
@@ -50,9 +50,9 @@
       },
       "Roslynator.Analyzers": {
         "type": "Direct",
-        "requested": "[5.1.0, )",
-        "resolved": "5.1.0",
-        "contentHash": "hNU0wdJkQpr3VUAYwOboaIReWSLKmKH6kybXggES3dLZ9J9vtfVsZvCRyl7QMaKgsOMgjPwVc9BiUCth+tmefQ=="
+        "requested": "[5.1.1, )",
+        "resolved": "5.1.1",
+        "contentHash": "lFppVWAiTJexpalVIBajH9A1zltVqcmke3cugu59PEGO0DMr4VrfOzW0ZlUs8a8hsFojbgUQF/aqltTzMjnewA=="
       },
       "SharpSource": {
         "type": "Direct",
@@ -93,15 +93,15 @@
       },
       "Meziantou.Framework.FullPath": {
         "type": "Transitive",
-        "resolved": "3.0.22",
-        "contentHash": "xGREnykeAvOqMthF5bqlyPU921w/laPBX3F+a4X5izlP7TTRS1joBNPoMrmagE0DI/Mb5nEqWU/YPmP7YWljeQ=="
+        "resolved": "3.0.24",
+        "contentHash": "41T/bzDKXRB/nxcZhBllhexJuRc7i6LUd5OMBMxZazNjsU0qS2yCIJ4HucZcE42mAHn2PgpPAiYS0ZVn/odzUQ=="
       },
       "Meziantou.Framework.NuGetPackageValidation": {
         "type": "Transitive",
-        "resolved": "2.0.26",
-        "contentHash": "CZB1zQUrn2C66bUl92I4F+1t5WMTcOd78R6ruq7iZjfK1mlzGbnCku369dAM2/smbFG0fieMv3vbtqXhcB/Nbg==",
+        "resolved": "2.0.28",
+        "contentHash": "Unjro4lfvrBUPV8d7z5r5PRsIweJhibBFLVu0SjOzAY8PYbN9CsgXQi9BA9Md6DCzWgnKYqa3IdcBuE+LMh95Q==",
         "dependencies": {
-          "Meziantou.Framework.FullPath": "3.0.22",
+          "Meziantou.Framework.FullPath": "3.0.24",
           "NuGet.Packaging": "8.0.1",
           "System.Security.Cryptography.Pkcs": "11.0.1"
         }
@@ -424,7 +424,7 @@
       "genbox.sdk.builder": {
         "type": "Project",
         "dependencies": {
-          "Meziantou.Framework.NuGetPackageValidation": "[2.0.26, )",
+          "Meziantou.Framework.NuGetPackageValidation": "[2.0.28, )",
           "NuGet.Packaging": "[8.0.1, )",
           "NuGet.Versioning": "[8.0.1, )",
           "ReportGenerator.Core": "[5.6.4, )",
